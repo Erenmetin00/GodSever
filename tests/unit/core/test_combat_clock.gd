@@ -41,3 +41,10 @@ func test_hitstop_wins_over_slow() -> void:
 	clock.set_slow(&"field", 0.75)
 	clock.add_hitstop(2.0)
 	assert_eq(clock.current_scale(), 0.0)
+
+
+func test_game_speed_option_slows_the_clock_once() -> void:
+	Engine.time_scale = 0.5
+	var frames: float = clock.advance()
+	Engine.time_scale = 1.0
+	assert_almost_eq(frames, 0.5 / CombatClock.ticks_per_frame(), 0.0001)

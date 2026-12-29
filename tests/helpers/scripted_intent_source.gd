@@ -15,7 +15,7 @@ func press(action: StringName) -> void:
 
 
 func sample() -> PlayerIntent:
-	buffer.advance(1.0 / CombatClock.ticks_per_frame())
+	buffer.advance(CombatClock.frames_per_tick())
 	for action: StringName in _pending:
 		buffer.push(action)
 	_pending.clear()

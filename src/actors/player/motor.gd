@@ -11,9 +11,6 @@ const ANGLE_TOLERANCE := 0.01
 const EDGE_ANGLE := 0.05
 const MAX_CONTACTS := 4
 
-## Highest ledge that is climbed without jumping.
-@export var step_height_m: float
-
 var grounded: bool = false
 
 var _body: CharacterBody3D
@@ -125,7 +122,7 @@ func _move_air(motion: Vector3) -> void:
 func _move_ground(motion: Vector3) -> void:
 	var wanted: Vector3 = horizontal()
 	# Fast motion must still reach the ground on the steepest allowed slope.
-	_body.floor_snap_length = maxf(step_height_m, motion.length() * tan(_body.floor_max_angle)) + PROBE_M
+	_body.floor_snap_length = maxf(_config.step_height_m, motion.length() * tan(_body.floor_max_angle)) + PROBE_M
 	var remaining: Vector3 = motion
 	for i: int in _body.max_slides:
 		var climbed: Vector3 = _try_step(remaining)
@@ -153,7 +150,7 @@ func _try_step(motion: Vector3) -> Vector3:
 	var from: Transform3D = _body.global_transform
 	if motion.is_zero_approx() or not _meets_ledge(from, motion):
 		return Vector3.ZERO
-	var lifted: Transform3D = _swept(from, Vector3.UP * step_height_m)
+	var lifted: Transform3D = _swept(from, Vector3.UP * _config.step_height_m)
 	var forward: Transform3D = _swept(lifted, motion)
 	var travel: Vector3 = forward.origin - lifted.origin
 	travel.y = 0.0
@@ -215,14 +212,14 @@ func _highest_contact(hit: KinematicCollision3D) -> int:
 func _surface_behind(hit: KinematicCollision3D, index: int, feet_y: float) -> Dictionary:
 	var normal: Vector3 = hit.get_normal(index)
 	var point: Vector3 = hit.get_position(index) - Vector3(normal.x, 0.0, normal.z).normalized() * PROBE_M
-	point.y = feet_y + step_height_m + PROBE_M
-	return _ray_down(point, step_height_m + PROBE_M * 2.0)
+	point.y = feet_y + _config.step_height_m + PROBE_M
+	return _ray_down(point, _config.step_height_m + PROBE_M * 2.0)
 
 
 ## Keeps contact while the round end rolls over the edge of a low step, going up or down.
 func _follow_ground() -> bool:
 	var feet: Vector3 = _body.global_position
-	var surface: Dictionary = _ray_down(feet + Vector3.UP * step_height_m, step_height_m * 2.0 + PROBE_M)
+	var surface: Dictionary = _ray_down(feet + Vector3.UP * _config.step_height_m, _config.step_height_m * 2.0 + PROBE_M)
 	if not _is_walkable_surface(surface):
 		return false
 	var point: Vector3 = surface["position"]

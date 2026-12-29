@@ -75,7 +75,7 @@ func release_all() -> void:
 
 
 func sample() -> PlayerIntent:
-	var frames: float = 1.0 / CombatClock.ticks_per_frame()
+	var frames: float = CombatClock.frames_per_tick()
 	# First age, then push: a new press has its full window from this tick on.
 	buffer.advance(frames)
 	var intent := PlayerIntent.new()

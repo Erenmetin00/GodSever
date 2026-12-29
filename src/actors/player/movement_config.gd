@@ -20,3 +20,5 @@ class_name MovementConfig extends Resource
 @export var air_acceleration_frames: float
 @export var max_fall_speed: float
 @export var dash_jump_cancel_frame: float
+## Highest ledge that is climbed without jumping.
+@export var step_height_m: float

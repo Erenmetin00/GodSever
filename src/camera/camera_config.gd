@@ -25,3 +25,6 @@ class_name CameraConfig extends Resource
 @export var lock_turn_speed: float
 @export var mouse_sensitivity: float
 @export var stick_speed_deg: float
+## Vertical lag that hides steps; the limit keeps jumps tight.
+@export var height_smoothing_rate: float
+@export var height_smoothing_limit_m: float

@@ -13,6 +13,12 @@ static func ticks_per_frame() -> float:
 	return Engine.physics_ticks_per_second / FRAMES_PER_SECOND
 
 
+## Authored frames that pass per tick for everyone. Engine.time_scale is only used by the game speed
+## option and debugging; it changes the engine's delta but not the number of ticks, so it is applied here.
+static func frames_per_tick() -> float:
+	return Engine.time_scale / ticks_per_frame()
+
+
 static func frames_to_seconds(frames: float) -> float:
 	return frames / FRAMES_PER_SECOND
 
@@ -45,7 +51,7 @@ func current_scale() -> float:
 
 ## Call exactly once per physics tick. Returns the authored frames that pass for this actor.
 func advance() -> float:
-	var real_frames: float = 1.0 / ticks_per_frame()
+	var real_frames: float = frames_per_tick()
 	if is_in_hitstop():
 		_hitstop_frames = maxf(_hitstop_frames - real_frames, 0.0)
 		return 0.0

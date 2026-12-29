@@ -27,7 +27,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	targeting.tick(player.global_position, 1.0 / CombatClock.ticks_per_frame())
+	targeting.tick(player.global_position, CombatClock.frames_per_tick())
 	if player.global_position.y < FALL_LIMIT_M:
 		player.teleport(_spawn())
 		camera_rig.snap()

@@ -22,6 +22,8 @@ var _distance: float = 0.0
 var _open_distance: float = 0.0
 var _fov_deg: float = 0.0
 var _is_placed: bool = false
+## Smoothed height of the target's feet.
+var _feet_height: float = 0.0
 var _framing: LockFraming
 var _framed_target: TargetPoint
 var _collision: CameraCollision
@@ -57,7 +59,7 @@ func update_rig(delta: float) -> void:
 	var look := Vector2.ZERO
 	if look_provider.is_valid():
 		look = look_provider.call(delta)
-	_place_pivot()
+	_place_pivot(LockFraming.damp(config.height_smoothing_rate, delta))
 	_turn(look, delta)
 	_open_distance = lerpf(_open_distance, _ideal_distance(), LockFraming.damp(config.lock_turn_speed, delta))
 	_move_camera(delta)
@@ -105,7 +107,7 @@ func snap() -> void:
 	if not _has_target():
 		return
 	_is_placed = true
-	_place_pivot()
+	_place_pivot(1.0)
 	var locked: TargetPoint = _locked_target()
 	if locked != null:
 		var goal: Vector2 = _framing.goal_view(_view, locked.global_position - global_position, _fov_deg)
@@ -127,8 +129,13 @@ func _locked_target() -> TargetPoint:
 	return locked
 
 
-func _place_pivot() -> void:
-	global_position = _collision.solve_pivot(_space(), target.get_global_transform_interpolated().origin)
+## follow: share of the height difference made up now, 1 = all of it.
+func _place_pivot(follow: float) -> void:
+	var feet: Vector3 = target.get_global_transform_interpolated().origin
+	var limit: float = config.height_smoothing_limit_m
+	_feet_height = clampf(lerpf(_feet_height, feet.y, follow), feet.y - limit, feet.y + limit)
+	feet.y = _feet_height
+	global_position = _collision.solve_pivot(_space(), feet)
 
 
 func _turn(look: Vector2, delta: float) -> void:

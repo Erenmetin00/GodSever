@@ -40,7 +40,7 @@ func is_finished() -> bool:
 func sample() -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	if is_finished():
-		buffer.advance(1.0 / CombatClock.ticks_per_frame())
+		buffer.advance(CombatClock.frames_per_tick())
 		for action: StringName in buffer.held_actions():
 			buffer.release(action)
 		return intent

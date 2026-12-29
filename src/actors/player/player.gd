@@ -54,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 	var frames: float = clock.advance()
 	if frozen and has_source:
 		# Buffers age in real time; the extension keeps hitstop from eating a press (Combat Design 5.1).
-		intent_source.buffer.extend_windows(1.0 / CombatClock.ticks_per_frame())
+		intent_source.buffer.extend_windows(CombatClock.frames_per_tick())
 	if frames <= 0.0:
 		return
 	if _ground_unknown:
