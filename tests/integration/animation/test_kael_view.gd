@@ -227,3 +227,62 @@ func test_the_fist_stays_around_the_handle_in_a_jump() -> void:
 	var seen: Array = Array(off)
 	assert_gt(seen.size(), 5)
 	assert_lt(seen.max() as float, 0.05)
+
+
+func test_the_charge_holds_the_pose_from_which_its_release_goes_on(hz: int = use_parameters(RATES)) -> void:
+	await setup_manual(hz)
+	source.press(InputActions.HEAVY)
+	await step_frames(40.0)
+	render()
+	assert_eq(player.current_state(), Player.STATE_CHARGE)
+	assert_eq(kael.shown_clip(), KaelClips.CHARGE)
+	var release: ActionData = WEAPON.slot(&"hc")
+	var held: Vector3 = release.path.grip_at(release.charge_skip_frames)
+	assert_lt(weapon.shown_grip().distance_to(held), 0.03, "breathing only")
+	source.release(InputActions.HEAVY)
+	await step(3)
+	render()
+	assert_eq(kael.shown_clip(), &"kael_gs_hc")
+	assert_gte(kael.shown_frame(), float(release.charge_skip_frames))
+
+
+func test_the_sever_clip_follows_the_frame_of_the_player(hz: int = use_parameters(RATES)) -> void:
+	await setup_manual(hz)
+	var victim: DummyActor = DummyActor.create(player.config)
+	victim.position = Vector3(0.0, 0.0, -2.0)
+	victim.is_broken_now = true
+	add_child_autofree(victim)
+	director.add_actor(victim)
+	await step(2)
+	source.press(InputActions.SEVER)
+	await step(2)
+	var last: float = -1.0
+	var seen: int = 0
+	while player.current_state() == Player.STATE_SEVER and seen < 1000:
+		render()
+		seen += 1
+		assert_eq(kael.shown_clip(), KaelClips.SEVER)
+		assert_between(kael.shown_frame(), player.sever_frame() - 1.01, player.sever_frame() + 0.01)
+		assert_gte(kael.shown_frame(), last)
+		last = kael.shown_frame()
+		await step()
+	assert_gt(last, 70.0)
+
+
+func test_a_long_plunge_holds_its_frame_until_the_ground(hz: int = use_parameters(RATES)) -> void:
+	await setup_manual(hz)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 14.0, 0.0)))
+	await step()
+	source.press(InputActions.HEAVY)
+	var last: float = 0.0
+	var waited: int = 0
+	for i: int in 70 * hz / 60:
+		await step()
+		render()
+		if kael.shown_clip() != &"kael_gs_ah":
+			continue
+		assert_gte(kael.shown_frame(), last)
+		waited += 1 if player.runner.is_waiting_for_ground() and kael.shown_frame() == last else 0
+		last = kael.shown_frame()
+	assert_gt(waited, 3)
+	assert_gt(last, 30.0, "goes on after the landing")

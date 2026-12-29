@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	var body: Transform3D = _actor.get_global_transform_interpolated()
 	global_transform = body * _model_pose()
 	if trail != null:
-		trail.follow(action, frame, body, delta, _is_waiting(action, step))
+		trail.follow(action, frame, body, delta, _is_falling(action, step))
 
 
 ## Elapsed frames of the running action at this moment between two ticks.
@@ -112,9 +112,9 @@ func _find_body() -> KaelView:
 	return null
 
 
-## The action stands still although time passes for the actor: the fall of a plunge.
-func _is_waiting(action: ActionData, step: float) -> bool:
-	return action != null and action.is_plunge and step <= 0.0 and _actor.local_frames > 0.0
+## A plunge shows its last frame before the landing until the ground comes. The blade still moves through the air.
+func _is_falling(action: ActionData, step: float) -> bool:
+	return action != null and _actor.runner.is_waiting_for_ground() and step <= 0.0 and _actor.local_frames > 0.0
 
 
 func _shown_action() -> ActionData:

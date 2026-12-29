@@ -107,3 +107,13 @@ func test_hit_path_and_motion_can_be_read_back() -> void:
 	for i: int in path.frames.size():
 		assert_almost_eq(path.grips[i], action.path.grips[i], Vector3.ONE * 0.001)
 		assert_almost_eq(path.directions[i], action.path.directions[i], Vector3.ONE * 0.002)
+
+
+func test_the_sever_clip_fits_the_rules() -> void:
+	var config: PlayerCombatConfig = load("res://data/player/player_combat_config.tres")
+	assert_almost_eq(sampler.frames_of(KaelClips.SEVER), config.sever_frames, 0.01)
+	var raised: Vector3 = sampler.direction_at(KaelClips.SEVER, config.sever_kill_frame - 6.0)
+	var struck: Vector3 = sampler.direction_at(KaelClips.SEVER, config.sever_kill_frame)
+	assert_gt(raised.y, 0.5, "still above his head")
+	assert_lt(struck.y, 0.0, "has cut through")
+	assert_lt(struck.z, -0.7, "to the front, where the victim stands")

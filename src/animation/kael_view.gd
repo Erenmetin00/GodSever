@@ -102,6 +102,9 @@ func _physics_process(_delta: float) -> void:
 	_choose_locomotion()
 	for timer: ClipTimer in [_life, _slot_time, _flinch_time]:
 		timer.advance(_player.local_frames)
+	# The kill belongs to one frame of the player's state, so the state leads. The timer only smooths it.
+	if _slot == KaelClips.SEVER:
+		_slot_time.follow(_player.sever_frame())
 
 
 func _process(_delta: float) -> void:

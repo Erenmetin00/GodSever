@@ -19,6 +19,12 @@ func advance(local_frames: float) -> void:
 	_now += local_frames
 
 
+## Corrects the age if it is not inside `frame`, the 1-based frame someone else played last.
+func follow(frame: int) -> void:
+	if _now > frame or _now <= frame - 1.0:
+		_now = frame
+
+
 func elapsed() -> float:
 	return _now
 
