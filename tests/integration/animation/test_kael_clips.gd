@@ -117,3 +117,14 @@ func test_the_sever_clip_fits_the_rules() -> void:
 	assert_gt(raised.y, 0.5, "still above his head")
 	assert_lt(struck.y, 0.0, "has cut through")
 	assert_lt(struck.z, -0.7, "to the front, where the victim stands")
+
+
+## An elbow that changes sides between two frames looks like a broken arm. A fast swing stays below this.
+func test_no_arm_flips_between_two_frames() -> void:
+	for clip: StringName in sampler.clips.get_animation_list():
+		for bone: StringName in [&"LeftUpperArm", &"RightUpperArm"] as Array[StringName]:
+			var last: Quaternion = sampler.bone_at(clip, 0.0, bone).basis.get_rotation_quaternion()
+			for frame: int in range(1, roundi(sampler.frames_of(clip)) + 1):
+				var now: Quaternion = sampler.bone_at(clip, frame, bone).basis.get_rotation_quaternion()
+				assert_lt(rad_to_deg(last.angle_to(now)), 90.0, "%s %s, frame %d" % [clip, bone, frame])
+				last = now

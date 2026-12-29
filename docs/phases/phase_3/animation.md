@@ -9,7 +9,7 @@ Quality level of model, rig and clips: **G1 blocking**. Nothing here is finished
 | Kael: 1.85 m, 2017 triangles, 29 bones, 5 materials, names of `SkeletonProfileHumanoid`, sockets `weapon_r`, `weapon_l`, `back`, `hip_l`, `chest_fx`, `lock_on` | `assets/characters/kael/kael.glb` |
 | Scripts that make model, rig and all clips from `data/weapons/greatsword` | `tools/blender/make_kael.py`, `tools/blender/kael/` |
 | Wrapper with the 180 degree turn, AnimationTree, settings | `scenes/characters/` |
-| Runtime: `KaelView`, clip choice, `PoseInertia`, `HandGrip` | `src/animation/` |
+| Runtime: `KaelView`, `KaelReactions` (dashes, parry, hit reactions), clip choice, `PoseInertia`, `HandGrip` | `src/animation/` |
 | Reading, comparing and writing clip data | `src/animation/authoring/extract_clip_data.gd`, `clip_audit.gd` |
 | Tests | `tests/integration/animation/`, `tests/unit/animation/` |
 
@@ -52,7 +52,7 @@ old on nodes with interpolation off; poses changed by modifiers can only be read
   `[node name="Body" parent="Visual" instance=ExtResource("13")]` where `Body` was.
 - Resource `12`: `body_motion.tres` becomes `body_motion_kael.tres`.
 
-Until then the game shows the old capsule.
+Until then the game shows the old capsule. The lead makes this change and the register entry.
 
 ## Entry for the asset register
 
@@ -68,6 +68,12 @@ Until then the game shows the old capsule.
   (camera: in 2 of 3 runs). The same command in a clone with the `player.tscn` change gives the same result.
 - `extract_clip_data.gd`: 16 actions, 0 problems, 0.00 cm and at most 0.13 degrees on every keyed frame. Allowed in
   [Startup end, Active + 8]: 5 cm and 5 degrees. The write flags were tried in a clone; the data read back agree.
+- Failing by name: `test_every_replay_gives_the_same_events`, `test_engine_ticks_give_the_same_events`,
+  `test_fight_without_visuals` ("no seed from 1 to 10 gives a fight with enough contacts"); `determinism` has no runs for
+  the same reason. The camera test fails on the engine message "Interpolated Camera3D triggered from outside physics
+  process".
+- After the split and the elbow fix, on `feature/phase-03` ad99c16, only `-Suites lint,unit,tests/integration/animation`:
+  lint 0 errors 0 warnings, unit 323/323, animation 32/32.
 - Right hand to handle in the light string: at most 4.0 cm.
 - 1 Kael and 8 Levies, 1920x1080, vsync off, debug editor binary, other work on the computer, 2 runs each:
 
@@ -84,4 +90,11 @@ Until then the game shows the old capsule.
 - A person playing it; how it feels is open. 120 fps display by eye (only tests at 120 Hz).
 - Tech roll, parry and air dash were not looked at in the game, only as clips and in tests.
 - Release build and the 60 s benchmark.
-- Fast joints remain: `tech_roll` right upper arm 137 degrees in one frame (frame 11), `hc` left hand 101 (frame 41).
+
+## Fast joints
+
+- `tech_roll`, right upper arm, frame 11: was a flip of the elbow (137 degrees in one frame) because the hand passed the
+  line of the elbow's pole. The solver now keeps the side of the frame before; 66 degrees remain.
+  `test_no_arm_flips_between_two_frames` fails with the old model and passes with the new one.
+- `hc`, left hand, frame 41: 101 degrees, **not** a flip and not changed. The upper arm turns 16 degrees there, while
+  the blade itself turns 52 degrees per frame on its path.

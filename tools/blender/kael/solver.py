@@ -19,6 +19,8 @@ WRIST_LIMIT = 48.0
 ## When forearm and handle are nearly in line, nothing says how the fist is turned around the handle. Then it stays as
 ## it was; this is the weight of the last frame against the forearm.
 KEEP_FIST = 1.5
+## The same for the elbow: below this sine between arm and pole the pole says less and less about the side it is on.
+CLEAR_POLE = 0.4
 MAX_ARM = (rig.UPPER_ARM + rig.LOWER_ARM) * 0.985
 MAX_LEG = (rig.UPPER_LEG + rig.LOWER_LEG) * 0.985
 HIPS_REST = rig.HEAD["Hips"]
@@ -79,6 +81,7 @@ class Memory:
     def __init__(self):
         self.fingers = {}
         self.twist = {}
+        self.elbow = {}     # side the elbow was on, seen from the chest
 
 
 def _hand_rotation(sign, handle, forearm, last):
@@ -104,6 +107,18 @@ def _elbow_pole(chest, sign, wrist, shoulder):
     low = X * sign * 0.55 + Y * 0.35 - Z * 0.75
     raised = X * sign * 0.95 - Y * 0.25 - Z * 0.25
     return chest @ low.lerp(raised, high)
+
+
+def _steady_pole(pole, arm, last):
+    """Without this the elbow jumps to the other side when the hand passes the pole. `arm` is a unit vector."""
+    side = pole.normalized()
+    side -= arm * side.dot(arm)
+    if last is None or side.length >= CLEAR_POLE:
+        return side
+    kept = last - arm * last.dot(arm)
+    if kept.length < 1e-3:
+        return side
+    return side + kept.normalized() * (CLEAR_POLE - side.length)
 
 
 def _shoulder(pose, side, sign, target):
@@ -137,8 +152,9 @@ def _arm(pose, memory, side, sign, on_handle, handle, free, weight):
         _shoulder(pose, side, sign, wrist if weight >= 1 else free.lerp(wrist, weight))
         shoulder = pose.joint(side + "UpperArm")
         target = free.lerp(wrist, weight)
-        elbow, reached, hinge = rig.two_bone(shoulder, target, rig.UPPER_ARM, rig.LOWER_ARM,
-                                             _elbow_pole(chest, sign, target, shoulder))
+        last = chest @ memory.elbow[side] if side in memory.elbow else None
+        pole = _steady_pole(_elbow_pole(chest, sign, target, shoulder), (target - shoulder).normalized(), last)
+        elbow, reached, hinge = rig.two_bone(shoulder, target, rig.UPPER_ARM, rig.LOWER_ARM, pole)
         forearm = (reached - elbow).normalized()
     rest_hinge = Z * sign
     upper = rig.between(X * sign, rest_hinge, elbow - shoulder, hinge)
@@ -147,6 +163,7 @@ def _arm(pose, memory, side, sign, on_handle, handle, free, weight):
     pose.put(side + "UpperArm", upper, shoulder)
     twist = _twist(hand, lower, forearm, memory.twist.get(side, 0.0))
     memory.fingers[side], memory.twist[side] = square, twist
+    memory.elbow[side] = chest.inverted() @ hinge.cross(reached - shoulder).normalized()
     # Half of the turn of the hand happens in the forearm, as with ulna and radius.
     pose.put(side + "LowerArm", Quaternion(forearm, math.radians(twist * 0.5)) @ lower, elbow)
     pose.put(side + "Hand", hand, reached)
