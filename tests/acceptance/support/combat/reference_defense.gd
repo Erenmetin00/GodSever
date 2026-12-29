@@ -8,6 +8,8 @@ const NEVER: float = -1000.0
 var immunity_error: float = 0.0
 var riposte_error: float = 0.0
 var forgets_failed_parry: bool = false
+## Frames that every window comes too early.
+static var window_error: int = 0
 
 var _dodge: DefenceState.Dodge = DefenceState.Dodge.NONE
 var _dodge_time: float = 0.0
@@ -83,8 +85,8 @@ func consume_riposte() -> void:
 func snapshot() -> DefenceState:
 	var state := DefenceState.new()
 	state.dodge = _dodge
-	state.dodge_frame = ceili(_dodge_time - EPSILON) if _dodge != DefenceState.Dodge.NONE else 0
-	state.guard_frame = ceili(_guard_time - EPSILON) if _guard_time > 0.0 else 0
+	state.dodge_frame = ceili(_dodge_time - EPSILON) + window_error if _dodge != DefenceState.Dodge.NONE else 0
+	state.guard_frame = ceili(_guard_time - EPSILON) + window_error if _guard_time > 0.0 else 0
 	state.is_parry_narrowed = _narrowed
 	# Hits resolve after advance(), so 0 left still is the last of the 30 frames.
 	state.is_immune = _immune > -EPSILON
