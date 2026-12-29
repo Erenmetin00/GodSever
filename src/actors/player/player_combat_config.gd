@@ -21,4 +21,6 @@ class_name PlayerCombatConfig extends Resource
 @export var pursuit_approach_frames: float
 @export_group("Reactions")
 ## 1 = even knockback, higher = most of it at the start.
+## How much a knockback leans towards the swing instead of straight away from the attacker.
+@export var knockback_sweep_share: float = 0.35
 @export var knockback_ease: float

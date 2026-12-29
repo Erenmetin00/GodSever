@@ -1,5 +1,5 @@
 class_name ReactionState extends PlayerState
-## Flinch, stumble, knockdown and guard break: bound for exactly the frames of the hit, pushed along its direction.
+## Flinch, stumble, knockdown and guard break: bound for exactly the frames of the hit, pushed away from whoever struck.
 
 var _reaction: HitData.Reaction = HitData.Reaction.NONE
 var _duration: float = 0.0
@@ -18,11 +18,9 @@ func prepare(event: HitEvent) -> void:
 	_duration = event.result.reaction_frames
 	_elapsed = 0.0
 	_launch_height_m = hit.launch_height_m if _reaction == HitData.Reaction.LAUNCH else 0.0
-	var direction: Vector3 = Motor.horizontal_of(event.direction)
-	if direction.is_zero_approx():
-		# Straight down: away from whoever struck.
-		direction = Motor.horizontal_of(player.global_position - event.attacker.global_position)
-	_push = direction.normalized() * hit.knockback_m
+	var away: Vector3 = Motor.horizontal_of(player.global_position - event.attacker.global_position).normalized()
+	var push: Vector3 = away + Motor.horizontal_of(event.direction) * player.combat_config.knockback_sweep_share
+	_push = push.normalized() * hit.knockback_m
 
 
 ## A light tap must not shorten a knockdown that still runs.

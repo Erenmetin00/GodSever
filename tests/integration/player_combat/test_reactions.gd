@@ -184,3 +184,16 @@ func test_teleport_does_not_revive() -> void:
 	await step(60)
 	assert_eq(player.current_state(), Player.STATE_DEAD)
 	assert_almost_eq(player.global_position.y, 0.0, 0.01, "and he falls to the ground")
+
+
+## A sweep from the side must not throw Kael sideways out of the fight; it pushes him away and only leans.
+func test_a_sweep_pushes_away_from_the_attacker() -> void:
+	await setup_combat(60)
+	var enemy: DummyActor = add_enemy(Vector3(0.0, 0.0, -2.0))
+	var event: HitEvent = hit_event(enemy, player, HitResult.Outcome.HIT, HitData.Reaction.STUMBLE, 20.0)
+	event.request.hit.knockback_m = 1.0
+	event.direction = Vector3.RIGHT
+	apply(event)
+	await step(30)
+	assert_gt(player.global_position.z, 0.85, "away")
+	assert_between(player.global_position.x, 0.1, 0.5, "leaning with the swing")

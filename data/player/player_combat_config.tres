@@ -12,4 +12,5 @@ enemy_gap_m = 0.15
 ledge_margin_m = 0.1
 pursuit_distance_m = 1.3
 pursuit_approach_frames = 6.0
+knockback_sweep_share = 0.35
 knockback_ease = 3.0
