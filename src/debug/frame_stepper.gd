@@ -2,9 +2,9 @@ class_name FrameStepper extends Node
 ## F5 pauses and resumes, F6 runs exactly one physics tick, F7 cycles 100/50/25% speed.
 ##
 ## Slow motion runs every second or fourth tick instead of using Engine.time_scale.
-## time_scale keeps the tick rate and shortens delta, while CombatClock counts whole
-## frames per tick, so distances would shrink. Here every tick is the same as at full
-## speed, only later. Motion looks stepped, which is acceptable for inspection.
+## time_scale keeps the tick rate and simulates less per tick, so a slowed run is not the
+## same run. Here every tick is the same as at full speed, only later. Motion looks
+## stepped, which is acceptable for inspection.
 
 signal mode_changed
 

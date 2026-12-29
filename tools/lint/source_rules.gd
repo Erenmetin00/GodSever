@@ -10,6 +10,8 @@ const INPUT_ALLOWED: Array[String] = ["src/actors/player/input/", "src/debug/"]
 const MOUSE_MODE_ALLOWED: Array[String] = ["src/world/", "src/ui/"]
 ## Technical Architecture 6.4: accessibility speed option and debugging.
 const TIME_SCALE_ALLOWED: Array[String] = ["src/core/settings/", "src/debug/"]
+## The one place that passes the speed option on to the simulation. It may read, not write.
+const TIME_SCALE_READER := "src/core/combat_clock.gd"
 
 
 ## Text without comments and without the contents of strings, line by line.
@@ -100,12 +102,19 @@ static func check_access(path: String, text: String) -> Array[String]:
 		writes = writes or (by_name.search(raw[i]) != null and lines[i].contains("set"))
 		if writes and path.get_file() != "motor.gd":
 			findings.append(place + "velocity is written outside Motor")
-		if lines[i].contains("Engine.time_scale") and not _is_under(path, TIME_SCALE_ALLOWED):
+		if _misuses_time_scale(path, lines[i]):
 			findings.append(place + "Engine.time_scale outside the speed option and debugging")
 		for found: RegExMatch in device.search_all(lines[i]):
 			if not _may_use_input(path, found.get_string(1)):
 				findings.append(place + "Input singleton outside the input folder")
 	return findings
+
+
+static func _misuses_time_scale(path: String, line: String) -> bool:
+	if not line.contains("Engine.time_scale") or _is_under(path, TIME_SCALE_ALLOWED):
+		return false
+	var writes: bool = RegEx.create_from_string("Engine\\.time_scale\\s*(?:[-+*/]=|=(?!=))").search(line) != null
+	return writes or path != TIME_SCALE_READER
 
 
 static func _may_use_input(path: String, member: String) -> bool:

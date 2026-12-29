@@ -49,6 +49,9 @@ func test_input_singleton() -> void:
 func test_time_scale() -> void:
 	assert_eq(LintSourceRules.check_access("src/combat/a.gd", "Engine.time_scale = 0.5").size(), 1)
 	assert_eq(LintSourceRules.check_access("src/debug/a.gd", "Engine.time_scale = 0.5"), [])
+	assert_eq(LintSourceRules.check_access("src/combat/a.gd", "return Engine.time_scale").size(), 1)
+	assert_eq(LintSourceRules.check_access("src/core/combat_clock.gd", "return Engine.time_scale / 2.0"), [])
+	assert_eq(LintSourceRules.check_access("src/core/combat_clock.gd", "Engine.time_scale *= 2.0").size(), 1)
 
 
 func test_autoloads() -> void:
