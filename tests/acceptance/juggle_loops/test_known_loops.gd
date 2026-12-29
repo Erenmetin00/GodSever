@@ -15,14 +15,21 @@ const LOOPS: Array[Array] = [
 	["shieldbearer", true, "1HBTHB2AB", "HHBLB2AB"],
 ]
 
+var _checked: int = 0
+var _waiting: int = 0
 var _lab: JuggleLab
 var _free: float = 0.0
 var _longest_free: float = 0.0
 var _all_free: float = 0.0
 
 
-func test_loop_breaks(row: Array = use_parameters(cases())) -> void:
+func after_all() -> void:
+	print("COVERAGE loops checked=%d waiting=%d of=%d" % [_checked, _waiting, cases().size()])
+
+
+func test_loop_breaks(row: Array = use_parameters(CaseParts.mine(cases()))) -> void:
 	if not needs([WEIGHT, CHARGE, CombatKit.ENEMIES % row[0]]):
+		_waiting += 1
 		return
 	await at_rate(row[4])
 	_lab = JuggleLab.new(self, CombatKit.game())
@@ -50,6 +57,7 @@ func test_loop_breaks(row: Array = use_parameters(cases())) -> void:
 		what, "broken" if is_broken else "still going", frames, rounds, _all_free, _longest_free, _attacks() - attacks_before])
 	if not is_broken:
 		print("LOOP   first round: ", ", ".join(_presses(from)))
+	_checked += 1
 	assert_true(is_broken, what)
 	assert_eq(_lab.finish(), [] as Array[String])
 

@@ -110,3 +110,26 @@ func test_weight_survives_a_landing() -> void:
 	strike(LAUNCHER, REACTIONS.LAUNCH, 1.0)
 	_bench.step(2)
 	assert_false(is_flying(), "the fourth launcher reaches 100")
+
+
+## "Without a break": two times 20 free frames with a hit between them are not 30.
+func test_a_hit_starts_the_wait_again(rate: int = use_parameters(RATES)) -> void:
+	await at_rate(rate)
+	if not await fight():
+		return
+	strike(LAUNCHER, REACTIONS.LAUNCH, 1.0)
+	var is_free: Callable = func() -> bool: return _levy.call(&"current_state") in [&"idle", &"circle", &"approach", &"attack"]
+	assert_true(_bench.step_until(is_free, ticks(300.0)), "gets up")
+	_bench.step(ticks(20.0))
+	assert_gt(_share(), 0.0, "20 free frames are too few")
+	strike(LIGHT, REACTIONS.FLINCH)
+	assert_false(is_free.call(), "the hit interrupts it")
+	assert_true(_bench.step_until(is_free, ticks(120.0)), "recovers")
+	_bench.step(ticks(20.0))
+	assert_gt(_share(), 0.0, "the wait began again")
+	_bench.step(ticks(12.0))
+	assert_eq(_share(), 0.0, "30 frames without a break clear it")
+
+
+func _share() -> float:
+	return _levy.call(&"juggle_share")

@@ -39,7 +39,7 @@ $ScenarioRuns = 100
 $SplitSuites = 'acceptance', 'integration'
 # Folders of tests/acceptance whose cases are split over several processes. Each process prints a COVERAGE line,
 # and together they must have checked everything.
-$Shards = @{ cancels = 3; juggles = 4 }
+$Shards = @{ cancels = 3; juggles = 4; juggle_loops = 3 }
 if ($env:GODSEVER_JUGGLES -eq 'deep') { $Shards.juggles = 8 }
 
 function Assert-Godot {
