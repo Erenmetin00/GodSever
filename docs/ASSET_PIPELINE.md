@@ -1,6 +1,6 @@
 # GODSEVER — Asset Pipeline
 
-Status: Phase 0 draft for review. **The Blender 5.3 → Godot 4.7.2 route has not been tested yet.** A test with a skinned, animated figure is a Phase 1 task.
+Status: Phase 0 draft for review. The Blender 5.3 → Godot 4.7.2 route was tested in Phase 1 with a simple skinned, animated figure (`tests/integration/pipeline`). Real characters have not been tested.
 
 ## 1. Who can make what
 

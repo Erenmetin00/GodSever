@@ -2,11 +2,11 @@
 
 A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
 
-> **Status: Phase 0 (pre-production), waiting for approval.** There is nothing to play yet. This folder contains documents only.
+> **Status: Phase 1 (movement and camera), waiting for approval.** Playable: a grey test room with running, dashing, jumping, camera and lock-on. No combat yet.
 
 ## Start here
 
-1. [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — summary, risks, and the decisions that are needed
+1. [PHASE_1_REPORT.md](PHASE_1_REPORT.md) — current state, measurements, open points (Turkish); [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — design summary and risks
 2. [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md) — the game at a glance
 3. [docs/COMBAT_DESIGN.md](docs/COMBAT_DESIGN.md) — the core of the game
 4. [AGENTS.md](AGENTS.md) — rules for working on the project
@@ -26,7 +26,7 @@ A third-person stylish action game about stealing the powers of gods and using t
 
 ## Setup
 
-Phase 1 needs:
+Needed (commands are in [AGENTS.md](AGENTS.md)):
 
 - Godot 4.7.2 (standard build) in a path **without spaces**, for example `D:\Tools\Godot\4.7.2\`. The console executable does not start otherwise.
 - Export templates for exactly 4.7.2.
@@ -34,4 +34,4 @@ Phase 1 needs:
 
 ## Rights
 
-No licence has been granted for this project; all rights reserved by the project owner. Third-party material is listed in the [licence register](docs/ASSET_LICENSE_REGISTER.md); currently there is none.
+No licence has been granted for this project; all rights reserved by the project owner. Third-party material is listed in the [licence register](docs/ASSET_LICENSE_REGISTER.md); currently only the test framework GUT, which is not shipped.

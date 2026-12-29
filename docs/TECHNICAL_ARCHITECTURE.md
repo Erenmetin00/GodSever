@@ -6,11 +6,11 @@ Status: Phase 0 draft for review. **Canonical for** engine choices, folder struc
 
 | Item | Found | Consequence |
 |---|---|---|
-| Godot 4.7.2 stable, standard build | `Downloads\Godot_v4.7.2-stable_win64.exe\` | Pinned version |
-| Godot console executable | **Fails with "error 193" when its path contains a space**; confirmed working through a space-free path | Move Godot to e.g. `D:\Tools\Godot\4.7.2\` |
-| Export templates | Only 4.3.stable | 4.7.2 templates needed before the first build |
-| Blender 5.3.0 | installed; not launched or tested, nor was the Blender-to-Godot route | Test import in Phase 1 |
-| Git 2.56.1, Git LFS 3.8.1 | installed | Ready. The project folder is **not yet a repository** |
+| Godot 4.7.2 stable, standard build | `D:\Tools\Godot\4.7.2\` (self-contained: `_sc_` file, own templates) | Pinned version |
+| Godot console executable | **Fails with "error 193" when its path contains a space** | Keep it in the folder above |
+| Export templates | 4.7.2 Windows templates, checksum verified | Ready |
+| Blender 5.3.0 | Registered under `C:\Program Files`, but that folder is gone. It runs from `D:\C Diskinden Tasinanlar\Masaustu\ECHOLALIA\Blender Foundation\Blender 5.3\` | `.glb` route tested in Phase 1. **Do not delete that folder**, or reinstall Blender first |
+| Git 2.56.1, Git LFS 3.8.1 | installed, local repository since Phase 1 | No remote yet (O-04) |
 | Python 3.14.7, Node, VS Code, Audacity 3.7.7 | installed | Tool scripts in Python |
 | .NET SDK, SCons, ffmpeg, GitHub CLI | not found on PATH | No C#; no native extensions for now |
 | Hardware | Ryzen 5 5500, RX 6700 XT, 16 GB, 2560×1440 at 240 Hz | Is the target machine. Measurements must force 1080p |
@@ -24,7 +24,7 @@ Status: Phase 0 draft for review. **Canonical for** engine choices, folder struc
 | Physics | Jolt, selected explicitly | Default for new projects since 4.6; do not rely on "DEFAULT" |
 | Renderer | Forward+, D3D12 on Windows, Vulkan as fallback | 4.6+ default for new projects; compare both in Phase 1 |
 | Simulation | 60 Hz physics tick, physics interpolation on | Frame data maps 1:1 to ticks |
-| Shader stutter | Ubershaders, precompilation, shader baker in export | Built into the engine |
+| Shader stutter | Ubershaders, precompilation, shader baker in export | Built into the engine. **A headless export skips the baker silently**; use `tools/export_release.ps1`, which checks the result |
 | Tests | GUT 9.7.1 | Release listed for Godot 4.7.x |
 
 **Tick rate risk.** At 60 Hz with interpolation the picture can trail the simulation by up to one tick (16.7 ms), and the development monitor runs at 240 Hz. Phase 1 compares 60 and 120 Hz. Data stays in 60ths of a second either way, through the constant `CombatClock.TICKS_PER_FRAME` (1 or 2). 120 Hz halves the CPU time available per tick, see Performance Budget §2.
@@ -127,7 +127,7 @@ A `CombatDirector` in each arena drives the sequence explicitly instead of trust
 
 ### 6.4 Time
 
-`CombatClock.scale` combines hitstop (0), status (e.g. 0.4) and debug speed. Rule: hitstop wins; among slows, the strongest applies. AnimationTree uses `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` and is advanced with the local delta, so logic and pose cannot drift. `Engine.time_scale` is reserved for the accessibility speed option and debugging.
+`CombatClock.scale` combines hitstop (0), status (e.g. 0.4) and debug speed. Rule: hitstop wins; among slows, the strongest applies. AnimationTree uses `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` and is advanced with the local delta, so logic and pose cannot drift. `Engine.time_scale` is reserved for the accessibility speed option. It changes the engine's delta but not the number of ticks, so `CombatClock.frames_per_tick()` applies it; nothing else may read it. Slow motion for debugging skips ticks instead.
 
 ### 6.5 Hit detection
 

@@ -23,10 +23,10 @@ Status: Phase 0 draft for review. No tests exist yet.
 
 The unit and linter run should finish in under 60 s so that it actually gets used.
 
-Command (after setup in Phase 1, with Godot in a path without spaces):
+Command (needs PowerShell 7; Godot in a path without spaces). Do not call GUT directly to judge a result, because it returns 0 when a test file does not parse:
 
 ```powershell
-D:\Tools\Godot\4.7.2\godot_console.exe --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -ginclude_subdirs -gexit
+pwsh tools/run_tests.ps1
 ```
 
 GUT returns 0 when everything passes and 1 on failure. **Pending tests do not affect the return code**, so the count of pending tests is checked separately.
