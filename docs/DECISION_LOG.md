@@ -63,6 +63,9 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-55 | 2026-12-29 | Combat Simulator v2 is not adopted | Its sums are right, but our linter already does them, its data count Cancel differently, its juggle rules contradict ours, and its fights rest on invented player odds ([review](phases/phase_3/combat_simulator_review.md)). Its finding about the DPS formula was used (D-47) | |
 | D-56 | 2026-12-29 | Telegraphs get an opaque dark rim and undo tone mapping | Amber looked yellow on the screen; lowest simulated edge contrast is now 3.4:1 | |
 | D-57 | 2026-12-29 | Progress and settings are saved as checked JSON with a backup, written by the played room only | No autoload needed yet; menus come in Phase 5 | Godot resources, which can run code when loaded |
+| D-58 | 2026-12-29 | GODSEVER Blender Tools v0.2.0 are not adopted as an add-on | It takes the weight shift of in-place clips for travel and removes it without an error, and it does not check the two things we depend on; GPL code would need a decision ([review](phases/phase_3/blender_tools_review.md)). Two ideas may be written anew: import checks, LOD distances | |
+| D-59 | 2026-12-30 | The repository is on GitHub, public, with LFS (closes O-04) | Owner's instruction. Watch the LFS quota before the first large art commit; everything pushed is public | |
+| D-60 | 2026-12-30 | In attacks the weapon is drawn on the hit path and the hands follow by IK, not the other way round | Between two keyed frames clip and path differ by up to 27.5 cm; what is seen must be what hits | Weapon hangs on the hand |
 
 ## 2. Assumptions
 
@@ -84,7 +87,7 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | **O-01** | Who works on this, with what money and time? | Decide the full scope only at the gate; until then plan only to the slice | Phase 6, better now |
 | ~~O-02~~ | Approve changes P1–P3 (Roadmap §3)? | Closed by D-46 | — |
 | **O-03** | Where do animations come from: animator, licensed motion capture, own work? | Licensed base for locomotion and reactions; an experienced animator for attacks | Phase 6 |
-| O-04 | Where is the repository hosted, including large files? | Private repository; compare LFS costs before the first art commit | Local: Phase 1. Host: Phase 3 |
+| ~~O-04~~ | Where is the repository hosted? | Closed by D-59 | — |
 | O-05 | Full, partial or no voice acting? | Partial: important scenes and combat | Phase 9 |
 | O-06 | Minimum specification? | Set after slice tests on other machines | Phase 7 |
 | O-07 | Second language, for example Turkish? | Yes; build the system from the start | Phase 9 |
