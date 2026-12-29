@@ -135,6 +135,8 @@ func test_the_lunge_stops_at_a_ledge() -> void:
 	await _duel(LANCER, &"lancer_lunge", 5.0)
 	# The floor ends 3 m before the Lancer; Kael hovers beyond the edge.
 	(get_children().filter(func(node: Node) -> bool: return node is StaticBody3D)[0] as StaticBody3D).position.z = 147.0
+	# Off the screen the Lancer would not attack.
+	source.view_yaw = PI
 	await _force(&"lancer_lunge")
 	await ticks_until(func() -> bool: return not enemy.runner.is_running(), 200)
 	assert_gt(enemy.global_position.z, -3.0)

@@ -15,6 +15,7 @@ var sparring_dummy: Enemy
 var levy: Enemy
 var feedback: FeedbackDirector
 var encounters: EncounterCourse
+var session: FightSession
 
 var _player_dead_frames: float = 0.0
 var _levy_dead_frames: float = 0.0
@@ -41,6 +42,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	encounters.tick(player.global_position)
+	session.tick(CombatClock.frames_per_tick())
 	if player.is_dead():
 		_player_dead_frames += CombatClock.frames_per_tick()
 		if _player_dead_frames >= RESTART_FRAMES:
@@ -104,10 +106,15 @@ func _add_view() -> void:
 	feedback = FEEDBACK_SCENE.instantiate() as FeedbackDirector
 	add_child(feedback)
 	feedback.bind(director.context, camera_rig, player)
-	camera_rig.shot.motion = feedback.settings.camera_motion
 	feedback.rumble_device_provider = input.active_gamepad
 	feedback.rumble_output = input.vibrate
-	director.context.hitstop_scale = feedback.settings.hitstop
+	player.sever_started.connect(func(victim: CombatActor) -> void: camera_rig.shot.start(player, victim))
+	player.sever_ended.connect(func(_is_completed: bool) -> void: camera_rig.shot.stop())
+	session = FightSession.new()
+	session.name = "FightSession"
+	add_child(session)
+	# Only the room that is really played may touch the player's files.
+	session.begin(self, SaveSlots.new() if get_tree().current_scene == self else null)
 
 
 func _marker(kind: String) -> Transform3D:
