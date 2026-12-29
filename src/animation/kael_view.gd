@@ -21,6 +21,7 @@ const PLAYBACK := &"parameters/loco/playback"
 @export var config: KaelViewConfig
 @export var tree: AnimationTree
 @export var clips: AnimationPlayer
+@export var model: Node3D
 
 ## Counts every cut to another clip. WeaponView starts a blend of its own when it changes.
 var cuts: int = 0
@@ -30,6 +31,8 @@ var shown_step: float = 0.0
 
 var _player: Player
 var _skeleton: Skeleton3D
+## Place of the model in this scene; it holds the half turn from +Z to -Z.
+var _model_rest: Transform3D
 var _socket: int
 var _inertia: PoseInertia
 var _hands: HandGrip
@@ -53,6 +56,8 @@ var _flinch_strength: float = 0.0
 var _life := ClipTimer.new()
 var _shown_life: float = 0.0
 var _loco: StringName = KaelLocomotion.MOVE
+## State the tree showed last; it changes later than _loco, and from LAND by itself.
+var _drawn_loco: StringName = KaelLocomotion.MOVE
 var _speed: float = 0.0
 var _has_landed: bool = false
 
@@ -61,6 +66,10 @@ func _ready() -> void:
 	process_physics_priority = UPDATE_PRIORITY
 	process_priority = PROCESS_PRIORITY
 	_player = _find_player()
+	_model_rest = model.transform
+	# The engine draws a skinned mesh where its last tick left it, not between two ticks. In a jump the hands were
+	# 15 cm away from the weapon. So the model is placed by hand in every rendered frame, like the weapon.
+	model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_skeleton = find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_socket = _skeleton.find_bone(SOCKET)
 	# Not made earlier: a Kael that never enters the tree would leave them behind.
@@ -100,6 +109,7 @@ func _process(_delta: float) -> void:
 	var life: float = _life.shown(fraction)
 	shown_step = maxf(life - _shown_life, 0.0)
 	_shown_life = life
+	model.global_transform = get_global_transform_interpolated() * _model_rest
 	if _slot != &"":
 		tree.set(SLOT_SEEK, CombatClock.frames_to_seconds(_slot_frame(fraction)))
 	var flinch: float = _flinch_time.shown(fraction)
@@ -109,6 +119,7 @@ func _process(_delta: float) -> void:
 		tree.set(FLINCH_SEEK, CombatClock.frames_to_seconds(flinch))
 	_inertia.advance(shown_step)
 	tree.advance(CombatClock.frames_to_seconds(shown_step))
+	_cover_locomotion_change()
 
 
 ## Called by the weapon that is carried, so that the hands follow it.
@@ -120,8 +131,10 @@ func hold(weapon: WeaponView) -> void:
 
 ## Place of the weapon in the clips, in the actor's space: +Y = along the blade, +X = along its edge.
 func carried_weapon() -> Transform3D:
-	var pose: Transform3D = _skeleton.get_bone_global_pose(_socket)
-	var node: Node3D = _skeleton
+	# The model's own transform holds the rendered moment, see _process.
+	var rig: Transform3D = (_skeleton.get_parent() as Node3D).transform * _skeleton.transform
+	var pose: Transform3D = _model_rest * rig * _skeleton.get_bone_global_pose(_socket)
+	var node: Node3D = self
 	while node != null and node != _player:
 		pose = node.transform * pose
 		node = node.get_parent() as Node3D
@@ -265,15 +278,24 @@ func _choose_locomotion() -> void:
 		_enter_locomotion(wanted)
 	elif _loco == KaelLocomotion.LAND and wanted == KaelLocomotion.MOVE:
 		# The transition of the tree waits for the end of the clip, a run does not.
-		if _playback.get_current_node() == KaelLocomotion.LAND:
-			_cut(config.locomotion_blend_frames)
 		_enter_locomotion(wanted)
 	else:
 		_loco = wanted
 		_playback.travel(wanted)
 
 
-## Without a transition, for changes nobody sees or that a cut covers.
+## The tree cuts from state to state; the inertia hides it.
+func _cover_locomotion_change() -> void:
+	var state: StringName = _playback.get_current_node()
+	if state == _drawn_loco:
+		return
+	_drawn_loco = state
+	if _slot == &"":
+		var is_quick: bool = state in [KaelLocomotion.RISE, KaelLocomotion.LAND]
+		_cut(config.clip_blend_frames if is_quick else config.locomotion_blend_frames)
+
+
+## Without a transition of the tree.
 func _enter_locomotion(state: StringName) -> void:
 	_loco = state
 	_playback.start(state)

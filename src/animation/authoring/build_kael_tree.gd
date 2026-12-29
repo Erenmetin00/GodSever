@@ -9,14 +9,15 @@ extends SceneTree
 const FILE := "res://scenes/characters/kael_animation_tree.tres"
 const RUN_SPEED: float = 6.5
 const SPRINT_SPEED: float = 8.5
-## From, to, seconds.
+## From, to. Without a cross-fade: two arms that are twisted differently would swing the weapon around once on the way.
+## PoseInertia hides the cut, and WeaponView leads the weapon straight to its new place.
 const TRANSITIONS: Array[Array] = [
-	[KaelLocomotion.MOVE, KaelLocomotion.RISE, 0.05], [KaelLocomotion.MOVE, KaelLocomotion.FALL, 0.15],
-	[KaelLocomotion.RISE, KaelLocomotion.FALL, 0.2], [KaelLocomotion.RISE, KaelLocomotion.MOVE, 0.1],
-	[KaelLocomotion.RISE, KaelLocomotion.LAND, 0.05], [KaelLocomotion.FALL, KaelLocomotion.LAND, 0.05],
-	[KaelLocomotion.FALL, KaelLocomotion.MOVE, 0.1], [KaelLocomotion.FALL, KaelLocomotion.RISE, 0.05],
-	[KaelLocomotion.LAND, KaelLocomotion.RISE, 0.05], [KaelLocomotion.LAND, KaelLocomotion.FALL, 0.1],
-	[KaelLocomotion.LAND, KaelLocomotion.MOVE, 0.1],
+	[KaelLocomotion.MOVE, KaelLocomotion.RISE], [KaelLocomotion.MOVE, KaelLocomotion.FALL],
+	[KaelLocomotion.RISE, KaelLocomotion.FALL], [KaelLocomotion.RISE, KaelLocomotion.MOVE],
+	[KaelLocomotion.RISE, KaelLocomotion.LAND], [KaelLocomotion.FALL, KaelLocomotion.LAND],
+	[KaelLocomotion.FALL, KaelLocomotion.MOVE], [KaelLocomotion.FALL, KaelLocomotion.RISE],
+	[KaelLocomotion.LAND, KaelLocomotion.RISE], [KaelLocomotion.LAND, KaelLocomotion.FALL],
+	[KaelLocomotion.LAND, KaelLocomotion.MOVE],
 ]
 
 
@@ -56,7 +57,6 @@ func _locomotion() -> AnimationNodeStateMachine:
 	machine.add_node(KaelLocomotion.LAND, _clip(KaelClips.LAND), Vector2(500, 0))
 	for row: Array in TRANSITIONS:
 		var transition := AnimationNodeStateMachineTransition.new()
-		transition.xfade_time = row[2]
 		if row[0] == KaelLocomotion.LAND and row[1] == KaelLocomotion.MOVE:
 			transition.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
 			transition.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
