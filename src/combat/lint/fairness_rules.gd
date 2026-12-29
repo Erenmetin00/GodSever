@@ -1,5 +1,7 @@
 class_name FairnessRules extends RefCounted
 ## Combat Design 7.5, rules 1 and 2, for actions of enemies. Startup is the telegraph (Technical Architecture 7).
+## Rule 3 is in SequenceRules. The 36 frames of off-screen attacks cannot be checked: no field says that an attack may
+## start off-screen, and at the moment none does (Phase 3 plan, I-30).
 
 const MIN_TELEGRAPH_FRAMES: int = 24
 const MIN_TELEGRAPH_UNPARRYABLE_FRAMES: int = 36

@@ -144,6 +144,56 @@ func test_followup_of_an_enemy() -> void:
 	_assert_only_error("levy_swing continues with levy_swing_2")
 
 
+func test_pause_followup_outside_the_weapon() -> void:
+	var string: Array[ActionData] = LintSamples.string()
+	string[1].pause_followup = &"gs_pl"
+	string[1].pause_first_frame = 14
+	string[1].pause_last_frame = 30
+	_save_string(string)
+	_assert_only_error("gs_l2 continues with gs_pl")
+
+
+func test_field_rules_reach_the_files() -> void:
+	var action: ActionData = LintSamples.enemy()
+	action.absorb_damage_share = 0.5
+	_save(action, "enemies/levy")
+	_assert_only_error("absorb frames 0-0")
+
+
+func test_juggle_weight_only_for_weapons() -> void:
+	var enemy: ActionData = LintSamples.enemy()
+	enemy.hits[0].juggle_weight = 12.0
+	_save(enemy, "enemies/levy")
+	var string: Array[ActionData] = LintSamples.string()
+	string[0].hits[0].juggle_weight = 12.0
+	_save_string(string)
+	_assert_only_error("attack_gs_l1.tres:1: hit 0: juggle weight 12")
+
+
+func test_sequence_of_an_enemy() -> void:
+	var first: ActionData = LintSamples.enemy()
+	first.cancel_frame = 29
+	first.hits[0].power = 350.0
+	first.hits[0].reaction = HitData.Reaction.KNOCKDOWN
+	first.followups = {&"next": &"levy_second"}
+	_save(first, "enemies/levy")
+	var second: ActionData = LintSamples.enemy()
+	second.id = &"levy_second"
+	second.hits[0].power = 350.0
+	second.cancel_frame = 29
+	second.hits[0].reaction = HitData.Reaction.KNOCKDOWN
+	second.followups = {&"next": &"levy_third"}
+	_save(second, "enemies/levy")
+	var third: ActionData = LintSamples.enemy()
+	third.id = &"levy_third"
+	third.hits[0].power = 0.0
+	_save(third, "enemies/levy")
+	assert_eq(_lint().errors, [] as Array[String], "700 is allowed")
+	third.hits[0].power = 1.0
+	_save(third, "enemies/levy")
+	_assert_only_error("attack_levy_swing.tres:1: levy_swing > levy_second > levy_third")
+
+
 func test_action_built_into_the_weapon_file() -> void:
 	_save(LintSamples.enemy(), "enemies/levy")
 	_save_weapon([LintSamples.light()])
