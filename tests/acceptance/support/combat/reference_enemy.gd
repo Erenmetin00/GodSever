@@ -8,8 +8,9 @@ const WALK_SPEED: float = 3.0
 ## Hits in the air hold a target as long as the attacker (plan, I-12).
 const AIR_HOLD_FRAMES: float = 10.0
 
-## Planted mistake for the determinism test: ignores the seed of the arena.
-static var uses_global_random: bool = false
+## Planted mistake for the determinism test: random numbers from here instead of from the arena. They go on from fight
+## to fight, as the engine's global ones do, but the test seeds them, so that it cannot fail by coincidence.
+static var foreign_random: RandomNumberGenerator
 
 var _walks: bool = false
 var _attacks: bool = false
@@ -48,7 +49,7 @@ func decide() -> void:
 	runner.finish_if_complete()
 	_pause -= local_frames
 	if _attacks and _locked <= 0.0 and _pause <= 0.0 and not runner.is_running() and _gap().length() < REACH_M:
-		_pause = randf_range(70.0, 120.0) if uses_global_random else context.random.randf_range(70.0, 120.0)
+		_pause = (foreign_random if foreign_random != null else context.random).randf_range(70.0, 120.0)
 		runner.request(_swing)
 
 
