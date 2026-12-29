@@ -88,7 +88,8 @@ func sample() -> PlayerIntent:
 			buffer.release(edge.action)
 		elif edge.action == InputActions.LOCK_ON:
 			lock_on_pressed.emit()
-		else:
+		elif edge.action != InputActions.DIVINE_MODIFIER:
+			# The modifier only selects a layer; it is never an action of its own.
 			buffer.push(edge.action, direction)
 	_edges.clear()
 	intent.dash_held = _resolver.is_held(InputActions.DASH)

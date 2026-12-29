@@ -5,6 +5,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const CAMERA_SCENE: PackedScene = preload("res://scenes/camera/camera_rig.tscn")
 const OVERLAY_PATH: String = "res://scenes/debug/debug_overlay.tscn"
 const FALL_LIMIT_M: float = -15.0
+const START_PITCH_DEG: float = -12.0
 
 var player: Player
 var input: PlayerInput
@@ -15,6 +16,8 @@ var camera_rig: CameraRig
 func _ready() -> void:
 	_create_actors()
 	_wire()
+	_add_debug_overlay()
+	camera_rig.set_view(player.global_rotation.y, deg_to_rad(START_PITCH_DEG))
 	camera_rig.snap()
 	_capture_mouse(true)
 
@@ -70,6 +73,15 @@ func _wire() -> void:
 		targeting.toggle_lock(player.global_position, camera_rig.view_origin(), camera_rig.view_forward()))
 	input.target_switch_requested.connect(func(side: int) -> void:
 		targeting.switch_target(side, camera_rig.view_origin(), camera_rig.view_forward()))
+
+
+func _add_debug_overlay() -> void:
+	if not OS.is_debug_build():
+		return
+	var overlay: DebugOverlay = (load(OVERLAY_PATH) as PackedScene).instantiate() as DebugOverlay
+	overlay.player = player
+	overlay.targeting = targeting
+	add_child(overlay)
 
 
 ## Toward and Back mean the locked target, otherwise Kael's facing.
