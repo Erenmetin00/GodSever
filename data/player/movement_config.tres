@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/actors/player/movement_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+run_speed = 6.5
+sprint_speed = 8.5
+acceleration_frames = 6.0
+turn_speed_deg = 720.0
+rise_gravity = 37.0
+jump_speed = 13.3
+fall_gravity_multiplier = 1.25
+double_jump_height_m = 1.8
+air_jumps = 1
+coyote_frames = 6.0
+ground_dash_frames = 20.0
+ground_dash_distance_m = 4.5
+air_dash_frames = 18.0
+air_dash_distance_m = 4.0
+air_dashes = 1
+air_acceleration_frames = 12.0
+max_fall_speed = 40.0
+dash_jump_cancel_frame = 10.0
