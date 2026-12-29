@@ -18,7 +18,6 @@ const ENCOUNTER_DATA := "res://data/encounters/encounter_lance_and_shield.tres"
 const WEAPON := "res://data/weapons/greatsword/weapon_greatsword.tres"
 const ROOM := "res://scenes/test/combat_room.tscn"
 const DEFENCE := "res://data/combat/defense_config.tres"
-const FEEDBACK_FOLDERS: Array[String] = ["src/feedback/", "src/vfx/", "src/audio/", "src/ui/"]
 const ENEMIES: int = 8
 const RADIUS_M: float = 7.0
 const RESPAWN_TICKS: int = 60
@@ -150,11 +149,11 @@ func bench_report() -> Dictionary:
 		arrivals = _arrivals,
 		active = {
 			fight = fight,
-			enemy_kinds = _enemy_kinds(),
-			animation_trees = _animation_trees(),
+			enemy_kinds = CrowdCensus.enemy_kinds(director, player),
+			animation_trees = CrowdCensus.animation_trees(get_tree().root),
 			arena = "combat_room" if _room != null else "plain",
 			enemies = 0 if director == null or player == null else director.context.opponents_of(player).size(),
-			feedback_scripts = _feedback_scripts(),
+			feedback_scripts = CrowdCensus.feedback_scripts(get_tree().root),
 			visuals = find_children("Visual", "", true, false).size(),
 		},
 		problems = problems,
@@ -163,9 +162,9 @@ func bench_report() -> Dictionary:
 
 func bench_objections() -> Array[String]:
 	var result: Array[String] = problems.duplicate()
-	if _feedback_scripts().is_empty():
+	if CrowdCensus.feedback_scripts(get_tree().root).is_empty():
 		result.append("no feedback was active, so the cost of effects and sound is missing")
-	if _animation_trees() == 0:
+	if CrowdCensus.animation_trees(get_tree().root) == 0:
 		result.append("no AnimationTree was active, so the cost of animated bodies is missing")
 	if fight == "encounter" and _arrivals == 0:
 		result.append("nobody arrived during the measurement, so K-26 was not measured")
@@ -287,31 +286,3 @@ func _load_actor(path: String) -> CombatActor:
 	if problem not in problems:
 		problems.append(problem)
 	return null
-
-
-## Scene -> how many are in the fight now.
-func _enemy_kinds() -> Dictionary[String, int]:
-	var result: Dictionary[String, int] = {}
-	if director == null or player == null:
-		return result
-	for enemy: CombatActor in director.context.opponents_of(player):
-		var kind: String = enemy.scene_file_path.get_file().get_basename()
-		result[kind] = result.get(kind, 0) + 1
-	return result
-
-
-func _animation_trees() -> int:
-	return get_tree().root.find_children("*", "AnimationTree", true, false).filter(
-		func(tree: Node) -> bool: return (tree as AnimationTree).active).size()
-
-
-func _feedback_scripts() -> Array[String]:
-	var result: Array[String] = []
-	for node: Node in get_tree().root.find_children("*", "", true, false):
-		var script := node.get_script() as Script
-		if script == null:
-			continue
-		var path: String = script.resource_path.trim_prefix("res://")
-		if path not in result and FEEDBACK_FOLDERS.any(func(folder: String) -> bool: return path.begins_with(folder)):
-			result.append(path)
-	return result
