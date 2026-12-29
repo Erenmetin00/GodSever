@@ -1,0 +1,11 @@
+{
+	"checksum": "7eb70f131e5051776fb9d287f602175fdb99068f691d073ad566c757dbf4ad16",
+	"content": {
+		"best_rank": "unchained",
+		"completed_encounters": [
+			"muster_gate",
+			"shield_line"
+		]
+	},
+	"schema_version": 1
+}

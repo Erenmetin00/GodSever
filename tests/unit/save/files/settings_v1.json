@@ -1,0 +1,13 @@
+{
+	"checksum": "929a7ce9a36a84b151d22d0eb2c099e764e4b50e94516ffc0a1e343cd1820bef",
+	"content": {
+		"camera_shake": 0.0,
+		"flashes": 1.0,
+		"game_speed": 0.8,
+		"hitstop": 0.5,
+		"lock_after_kill": false,
+		"rumble": 0.25,
+		"sound": 1.0
+	},
+	"schema_version": 1
+}
