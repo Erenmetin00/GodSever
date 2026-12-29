@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/actions/action_data.gd" id="1_kbth5"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_l1.tres" id="2_c8g3w"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_l2.tres" id="3_x8nby"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_l3.tres" id="4_5fhfx"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_l4.tres" id="5_emssf"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_h.tres" id="6_napoa"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_bh.tres" id="7_07o3t"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_dl.tres" id="8_dew71"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_al1.tres" id="9_6sc0q"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_al2.tres" id="10_4mpwv"]
+[ext_resource type="Resource" path="res://data/weapons/greatsword/attack_gs_al3.tres" id="11_o4b3p"]
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="12_ndmhm"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/greatsword.tscn" id="13_uu7sa"]
+
+[resource]
+script = ExtResource("12_ndmhm")
+id = &"greatsword"
+actions = Dictionary[StringName, ExtResource("1_kbth5")]({
+&"al1": ExtResource("9_6sc0q"),
+&"al2": ExtResource("10_4mpwv"),
+&"al3": ExtResource("11_o4b3p"),
+&"bh": ExtResource("7_07o3t"),
+&"dl": ExtResource("8_dew71"),
+&"h": ExtResource("6_napoa"),
+&"l1": ExtResource("2_c8g3w"),
+&"l2": ExtResource("3_x8nby"),
+&"l3": ExtResource("4_5fhfx"),
+&"l4": ExtResource("5_emssf")
+})
+visual_scene = ExtResource("13_uu7sa")

@@ -1,0 +1,86 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/weapon_view.gd" id="1"]
+[ext_resource type="Script" path="res://src/weapons/weapon_trail.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.36, 0.38, 0.43, 1)
+metallic = 0.55
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="edge"]
+albedo_color = Color(0.72, 0.73, 0.76, 1)
+metallic = 0.6
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="fitting"]
+albedo_color = Color(0.42, 0.34, 0.2, 1)
+metallic = 0.5
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="leather"]
+albedo_color = Color(0.16, 0.12, 0.12, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="blade"]
+material = SubResource("steel")
+size = Vector3(0.2, 0.05, 1.75)
+
+[sub_resource type="BoxMesh" id="edges"]
+material = SubResource("edge")
+size = Vector3(0.26, 0.018, 1.75)
+
+[sub_resource type="PrismMesh" id="point"]
+material = SubResource("edge")
+size = Vector3(0.26, 0.25, 0.03)
+
+[sub_resource type="BoxMesh" id="guard"]
+material = SubResource("fitting")
+size = Vector3(0.56, 0.09, 0.1)
+
+[sub_resource type="CylinderMesh" id="handle"]
+material = SubResource("leather")
+top_radius = 0.026
+bottom_radius = 0.03
+height = 0.5
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="pommel"]
+material = SubResource("fitting")
+radius = 0.06
+height = 0.12
+radial_segments = 10
+rings = 5
+
+[node name="Greatsword" type="Node3D" node_paths=PackedStringArray("trail")]
+script = ExtResource("1")
+trail = NodePath("Trail")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Blade" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.275)
+mesh = SubResource("blade")
+
+[node name="Edges" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.275)
+mesh = SubResource("edges")
+
+[node name="Point" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -2.275)
+mesh = SubResource("point")
+
+[node name="Guard" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.36)
+mesh = SubResource("guard")
+
+[node name="Handle" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.08)
+mesh = SubResource("handle")
+
+[node name="Pommel" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.2)
+mesh = SubResource("pommel")
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+script = ExtResource("2")
