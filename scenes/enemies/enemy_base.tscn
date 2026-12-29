@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/camera/target_point.gd" id="9"]
 [ext_resource type="Script" path="res://src/actors/enemies/enemy_visual.gd" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/ui/health_bar_3d.tscn" id="11"]
+[ext_resource type="Script" path="res://src/vfx/actor_body_view.gd" id="12"]
+[ext_resource type="Resource" path="res://data/combat/feedback/body_motion_enemy.tres" id="13"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.35
@@ -89,11 +91,18 @@ script = ExtResource("10")
 
 [node name="Body" type="Node3D" parent="Visual"]
 
-[node name="Capsule" type="MeshInstance3D" parent="Visual/Body"]
+[node name="Lean" type="Node3D" parent="Visual/Body"]
+
+[node name="BodyView" type="Node" parent="Visual"]
+script = ExtResource("12")
+body_path = NodePath("../Body/Lean")
+config = ExtResource("13")
+
+[node name="Capsule" type="MeshInstance3D" parent="Visual/Body/Lean"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("body_mesh")
 
-[node name="FacingMarker" type="MeshInstance3D" parent="Visual/Body"]
+[node name="FacingMarker" type="MeshInstance3D" parent="Visual/Body/Lean"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.27)
 mesh = SubResource("face_mesh")
 

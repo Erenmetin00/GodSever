@@ -47,6 +47,22 @@ func test_a_mouse_click_hits_the_training_dummy() -> void:
 	assert_lt(room.training_dummy.health.current, room.training_dummy.health.maximum)
 
 
+func test_a_hit_is_seen_and_felt() -> void:
+	var sent: Array[Array] = []
+	room.feedback.rumble_device_provider = func() -> int: return 0
+	room.feedback.rumble_output = func(device: int, weak: float, strong: float, seconds: float) -> void:
+		sent.append([device, weak, strong, seconds])
+	var capsule: MeshInstance3D = room.training_dummy.get_node("Visual/Body/Lean/Capsule")
+	await _place_before(room.training_dummy, 2.0)
+	await _click(MOUSE_BUTTON_LEFT)
+	var has_flashed: bool = false
+	for i: int in 20:
+		await wait_physics_frames(1)
+		has_flashed = has_flashed or capsule.material_overlay != null
+	assert_true(has_flashed, "white flash on the body")
+	assert_eq(sent.size(), 1, "one vibration per hit")
+
+
 func test_the_lock_only_knows_real_enemies_and_steers_attacks() -> void:
 	room.targeting.toggle_lock(room.player.global_position, room.camera_rig.view_origin(), room.camera_rig.view_forward())
 	var target: TargetPoint = room.targeting.locked_target()

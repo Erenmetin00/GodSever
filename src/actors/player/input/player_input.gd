@@ -110,6 +110,11 @@ func active_gamepad() -> int:
 	return _last_device
 
 
+## Presentation asks for vibration here, because only this folder may talk to devices.
+func vibrate(device: int, weak: float, strong: float, seconds: float) -> void:
+	Input.start_joy_vibration(device, weak, strong, seconds)
+
+
 ## Look motion since the last call in radians: x = yaw to the right, y = pitch up. Polled by the camera every rendered frame.
 func consume_look(delta: float) -> Vector2:
 	var look: Vector2 = _look_motion_px * mouse_sensitivity

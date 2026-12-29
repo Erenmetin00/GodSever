@@ -4,6 +4,7 @@ class_name CombatRoom extends MovementRoom
 const WEAPON: WeaponData = preload("res://data/weapons/greatsword/weapon_greatsword.tres")
 const DEFENSE_CONFIG: DefenseConfig = preload("res://data/combat/defense_config.tres")
 const HUD_SCENE: PackedScene = preload("res://scenes/ui/vitals_hud.tscn")
+const FEEDBACK_SCENE: PackedScene = preload("res://scenes/vfx/feedback_director.tscn")
 ## Real time, because the dead stand still in their own.
 const RESTART_FRAMES: float = 90.0
 const LEVY_RETURN_FRAMES: float = 150.0
@@ -12,6 +13,7 @@ var director: CombatDirector
 var training_dummy: Enemy
 var sparring_dummy: Enemy
 var levy: Enemy
+var feedback: FeedbackDirector
 
 var _player_dead_frames: float = 0.0
 var _levy_dead_frames: float = 0.0
@@ -78,6 +80,12 @@ func _add_view() -> void:
 	var hud: VitalsHud = HUD_SCENE.instantiate() as VitalsHud
 	add_child(hud)
 	hud.bind(player)
+	feedback = FEEDBACK_SCENE.instantiate() as FeedbackDirector
+	add_child(feedback)
+	feedback.bind(director.context, camera_rig, player)
+	feedback.rumble_device_provider = input.active_gamepad
+	feedback.rumble_output = input.vibrate
+	director.context.hitstop_scale = feedback.settings.hitstop
 
 
 func _marker(kind: String) -> Transform3D:

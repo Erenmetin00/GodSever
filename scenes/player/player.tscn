@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/combat/defence/defense_component.gd" id="8"]
 [ext_resource type="Resource" path="res://data/combat/defense_config.tres" id="9"]
 [ext_resource type="Script" path="res://src/combat/defence/health_component.gd" id="10"]
+[ext_resource type="Script" path="res://src/vfx/actor_body_view.gd" id="11"]
+[ext_resource type="Resource" path="res://data/combat/feedback/body_motion.tres" id="12"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.35
@@ -81,6 +83,11 @@ shape = SubResource("shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
 mesh = SubResource("body_mesh")
 
-[node name="FacingMarker" type="MeshInstance3D" parent="Visual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.3)
+[node name="FacingMarker" type="MeshInstance3D" parent="Visual/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -0.3)
 mesh = SubResource("nose_mesh")
+
+[node name="BodyView" type="Node" parent="Visual"]
+script = ExtResource("11")
+body_path = NodePath("../Body")
+config = ExtResource("12")

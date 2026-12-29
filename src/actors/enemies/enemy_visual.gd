@@ -8,7 +8,6 @@ class_name EnemyVisual extends Node3D
 ## Weapon pose between actions, in actor space. Attack paths begin and end here.
 @export var rest_grip: Vector3 = Vector3(0.35, 1.0, -0.25)
 @export var rest_direction: Vector3 = Vector3(0.1, 0.6, -0.8)
-@export var lean_deg: float = 24.0
 @export var lying_height_m: float = 0.35
 ## Share of the way to the wanted pose per second is 1 - exp(-rate).
 @export var pose_rate: float = 18.0
@@ -31,7 +30,7 @@ func _ready() -> void:
 	_body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var material := StandardMaterial3D.new()
 	material.albedo_color = body_color
-	($Body/Capsule as MeshInstance3D).material_override = material
+	($Body/Lean/Capsule as MeshInstance3D).material_override = material
 
 
 func _process(delta: float) -> void:
@@ -65,12 +64,11 @@ func _shown_frame(runner: ActionRunner) -> float:
 	return lerpf(runner.previous_elapsed, runner.elapsed, Engine.get_physics_interpolation_fraction())
 
 
+## Lying and tumbling follow the state; ActorBodyView adds the answer to single hits below this node.
 func _pose_body(blend: float) -> void:
 	var tilt: float = 0.0
 	var height: float = 0.0
 	match _enemy.current_state():
-		Enemy.STATE_REACTION:
-			tilt = deg_to_rad(lean_deg)
 		Enemy.STATE_LAUNCHED:
 			tilt = PI * 0.35
 		Enemy.STATE_KNOCKDOWN, Enemy.STATE_DEAD:
