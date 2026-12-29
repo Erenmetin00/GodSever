@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_base.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/sparring/sparring_dummy_config.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/training/dummy_movement.tres" id="3"]
+
+[node name="SparringDummy" instance=ExtResource("1")]
+config = ExtResource("2")
+movement = ExtResource("3")
+push_weight = 0.0
+
+[node name="Visual" parent="."]
+body_color = Color(0.32, 0.4, 0.5, 1)
+has_weapon = true
+weapon_length_m = 1.4
