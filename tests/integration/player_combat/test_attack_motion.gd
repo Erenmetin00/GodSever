@@ -102,6 +102,22 @@ func test_turns_to_the_stick_without_a_lock() -> void:
 	assert_almost_eq(await _yaw_after(12.0), 45.0, 0.01)
 
 
+func test_soft_target_comes_after_the_lock_and_before_the_stick(hz: int = use_parameters(RATES)) -> void:
+	await setup_combat(hz)
+	source.aim_direction = Vector3(-1.0, 0.0, -1.0).normalized()
+	source.move = Vector2(1.0, 0.0)
+	await press_and_step(InputActions.LIGHT)
+	assert_almost_eq(await _yaw_after(12.0), 45.0, 0.01, "not to the stick on the right")
+	player.teleport(Transform3D.IDENTITY)
+	source.aim_direction = Vector3(-0.1, 0.0, 1.0).normalized()
+	await press_and_step(InputActions.HEAVY, BACK)
+	assert_almost_eq(await _yaw_after(15.0), 60.0, 0.01, "up to the limit, also with Back")
+	player.teleport(Transform3D.IDENTITY)
+	source.lock_direction = Vector3(1.0, 0.0, -1.0).normalized()
+	await press_and_step(InputActions.LIGHT)
+	assert_almost_eq(await _yaw_after(12.0), -45.0, 0.01)
+
+
 func test_back_keeps_the_facing_unless_locked() -> void:
 	await setup_combat()
 	source.move = Vector2(0.2, -1.0).normalized()

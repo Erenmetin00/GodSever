@@ -61,33 +61,28 @@ func _around(degrees: float, distance: float) -> Vector3:
 	return Vector3(sin(deg_to_rad(degrees)), 0, -cos(deg_to_rad(degrees))) * distance
 
 
-## Falls like the runner will let it fall: the frame before the landing group repeats until the ground is there.
+## The real runner waits for the ground; the fall is played here.
 func _plunge(height: float, frames: float) -> void:
 	var action: ActionData = (load(WEAPON) as WeaponData).slot(&"ah")
-	var hold: float = action.hits[1].first_frame - 1.0
 	var runner: ActionRunner = attacker.runner
 	events.clear()
 	attacker.position.y = height
 	attacker.force_update_transform()
 	runner.interrupt()
 	runner.request(action)
-	while not runner.is_complete():
+	for i: int in 1000:
+		if runner.is_complete():
+			return
 		var before: Transform3D = attacker.global_transform
-		var is_falling: bool = runner.elapsed >= action.startup_frames and attacker.position.y > 0.0
-		if is_falling and runner.elapsed + frames > hold:
-			runner.elapsed = hold - frames
 		runner.advance(frames)
-		if is_falling:
+		if runner.elapsed > action.startup_frames and attacker.position.y > 0.0:
 			attacker.position.y = maxf(attacker.position.y - FALL_M_PER_FRAME * frames, 0.0)
 			attacker.force_update_transform()
 			if attacker.position.y <= 0.0:
-				# Landed: whatever was left of the fall is over.
-				attacker.scanner.scan(attacker, action, runner.previous_elapsed, runner.elapsed, before,
-						attacker.global_transform, events)
-				runner.elapsed = hold
-				continue
+				runner.land()
 		attacker.scanner.scan(attacker, action, runner.previous_elapsed, runner.elapsed, before,
 				attacker.global_transform, events)
+	fail_test("the plunge never ends")
 
 
 func _groups() -> Array[int]:

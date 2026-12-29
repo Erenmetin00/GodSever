@@ -9,6 +9,8 @@ const SIGHT_MASK: int = 1 << 4
 const FRAME_TOLERANCE: float = 0.001
 
 var config: CameraConfig
+## Setting of the player; the config says whether the game offers it at all.
+var moves_on_after_kill: bool = true
 ## Where the camera looks; CameraRig keeps it up to date. Without it the fallen target stands in after a kill.
 var view_direction: Vector3 = Vector3.ZERO
 
@@ -164,7 +166,7 @@ func _set_lock(point: TargetPoint, is_handover: bool = false) -> void:
 
 func _find_successor(fallen: TargetPoint) -> TargetPoint:
 	# Outside the tree there is no world left to ask, for example while a level is unloaded.
-	if config == null or not config.retarget_on_kill or not is_inside_tree() or not fallen.is_inside_tree():
+	if config == null or not config.retarget_on_kill or not moves_on_after_kill or not is_inside_tree() or not fallen.is_inside_tree():
 		return null
 	var view: Vector3 = view_direction
 	if view.is_zero_approx():

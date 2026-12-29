@@ -112,3 +112,27 @@ func test_a_lost_gamepad_is_no_longer_active() -> void:
 	assert_eq(source.active_gamepad(), 1, "another one was unplugged")
 	Input.joy_connection_changed.emit(1, false)
 	assert_eq(source.active_gamepad(), -1)
+
+
+func test_screen_yaw_is_the_picture_and_falls_back_to_the_camera_yaw() -> void:
+	source.view_yaw_provider = func() -> float: return 1.0
+	assert_eq(source.sample().screen_yaw, 1.0)
+	source.screen_yaw_provider = func() -> float: return 0.7
+	var intent: PlayerIntent = source.sample()
+	assert_eq(intent.screen_yaw, 0.7)
+	assert_eq(intent.view_yaw, 1.0, "the stick keeps its own yaw")
+
+
+func test_aim_provider_gets_the_stick_but_never_back() -> void:
+	var asked: Array[Vector3] = []
+	source.reference_direction_provider = func() -> Vector3: return Vector3.FORWARD
+	source.aim_direction_provider = func(move: Vector3) -> Vector3:
+		asked.append(move)
+		return Vector3(3.0, 5.0, -4.0)
+	_key(KEY_D, true)
+	assert_almost_eq(source.sample().aim_direction, Vector3(0.6, 0.0, -0.8), Vector3.ONE * 0.0001, "flat, unit length")
+	_key(KEY_D, false)
+	_key(KEY_S, true)
+	source.sample()
+	assert_almost_eq(asked[0], Vector3.RIGHT, Vector3.ONE * 0.0001)
+	assert_eq(asked[1], Vector3.ZERO, "Back selects an attack, it is no direction to aim at")

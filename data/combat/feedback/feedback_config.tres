@@ -18,6 +18,23 @@
 [ext_resource type="Resource" path="res://data/combat/feedback/impact_style_parry.tres" id="s_parry"]
 [ext_resource type="Resource" path="res://data/combat/feedback/impact_style_perfect_dodge.tres" id="s_perfect_dodge"]
 [ext_resource type="Resource" path="res://data/combat/feedback/impact_style_player_hit.tres" id="s_player_hit"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_charge_low.tres" id="p_charge_low"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_charge_full.tres" id="p_charge_full"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_plunge_land.tres" id="p_plunge_land"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_sever_start.tres" id="p_sever_start"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_sever_hit.tres" id="p_sever_hit"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_absorb.tres" id="p_absorb"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_shield.tres" id="p_shield"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_shield_break.tres" id="p_shield_break"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_charge_low.tres" id="s_charge_low"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_charge_full.tres" id="s_charge_full"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_plunge_land.tres" id="s_plunge_land"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_sever_start.tres" id="s_sever_start"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_sever_hit.tres" id="s_sever_hit"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_absorb.tres" id="s_absorb"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_shield.tres" id="s_shield"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_shield_break.tres" id="s_shield_break"]
+[ext_resource type="Script" path="res://src/combat/hits/impact_feedback_data.gd" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -27,6 +44,13 @@ guard_break = ExtResource("p_guard_break")
 parry = ExtResource("p_parry")
 perfect_dodge = ExtResource("p_perfect_dodge")
 player_hit = ExtResource("p_player_hit")
+shield = ExtResource("p_shield")
+shield_break = ExtResource("p_shield_break")
+absorb = ExtResource("p_absorb")
+charge_levels = Array[ExtResource("3")]([ExtResource("p_charge_low"), ExtResource("p_charge_full")])
+plunge_land = ExtResource("p_plunge_land")
+sever_start = ExtResource("p_sever_start")
+sever_hit = ExtResource("p_sever_hit")
 styles = Dictionary[StringName, ExtResource("2")]({
 &"light": ExtResource("s_light"),
 &"heavy": ExtResource("s_heavy"),
@@ -37,7 +61,15 @@ styles = Dictionary[StringName, ExtResource("2")]({
 &"guard_break": ExtResource("s_guard_break"),
 &"parry": ExtResource("s_parry"),
 &"perfect_dodge": ExtResource("s_perfect_dodge"),
-&"player_hit": ExtResource("s_player_hit")
+&"player_hit": ExtResource("s_player_hit"),
+&"charge_low": ExtResource("s_charge_low"),
+&"charge_full": ExtResource("s_charge_full"),
+&"plunge_land": ExtResource("s_plunge_land"),
+&"sever_start": ExtResource("s_sever_start"),
+&"sever_hit": ExtResource("s_sever_hit"),
+&"absorb": ExtResource("s_absorb"),
+&"shield": ExtResource("s_shield"),
+&"shield_break": ExtResource("s_shield_break")
 })
 swing_light = &"swing_light"
 swing_heavy = &"swing_heavy"
@@ -54,7 +86,11 @@ dash = &"dash"
 jump = &"jump"
 land = &"land"
 guard_up = &"guard_up"
+rank_up = &"rank_up"
 zoom_frames = 22.0
+long_zooms = Dictionary[StringName, float]({
+&"sever_start": 50.0
+})
 max_flashes_per_second = 3
 dimmed_flash = 0.3
 later_hit_scale = 0.6

@@ -25,11 +25,14 @@ const DIRECTION_CONE_COS: float = 0.5
 
 ## Returns the camera yaw in radians; wired by the scene.
 var view_yaw_provider: Callable
+## Callable() -> float: yaw of the picture that the player sees; without it the camera yaw counts.
+var screen_yaw_provider: Callable
 ## Callable() -> Vector3: towards the locked target, or Kael's facing. Without it every press is NEUTRAL.
 var reference_direction_provider: Callable
 ## Callable() -> Vector3: from Kael to the locked target, zero without a lock. Any length; height is ignored.
 var lock_direction_provider: Callable
-## Callable(move_world: Vector3) -> Vector3: from Kael to the best soft target, zero without one.
+## Callable(move_world: Vector3) -> Vector3: from Kael to the best soft target, zero without one. While the stick means
+## Back it gets zero: Back selects an attack and must not make Kael aim at somebody behind him (plan, I-08).
 var aim_direction_provider: Callable
 ## Switch off while the cursor is visible, so that moving it does not turn the camera.
 var mouse_look_enabled: bool = true
@@ -88,13 +91,15 @@ func sample() -> PlayerIntent:
 	intent.move = _read_move()
 	if view_yaw_provider.is_valid():
 		intent.view_yaw = view_yaw_provider.call()
+	intent.screen_yaw = screen_yaw_provider.call() if screen_yaw_provider.is_valid() else intent.view_yaw
 	if lock_direction_provider.is_valid():
 		var towards: Vector3 = lock_direction_provider.call()
 		intent.lock_direction = Vector3(towards.x, 0.0, towards.z).normalized()
-	if aim_direction_provider.is_valid():
-		var aim: Vector3 = aim_direction_provider.call(intent.move_world())
-		intent.aim_direction = Vector3(aim.x, 0.0, aim.z).normalized()
 	var direction: BufferedInput.Direction = _direction_of(intent.move_world())
+	if aim_direction_provider.is_valid():
+		var wanted: Vector3 = Vector3.ZERO if direction == BufferedInput.Direction.BACK else intent.move_world()
+		var aim: Vector3 = aim_direction_provider.call(wanted)
+		intent.aim_direction = Vector3(aim.x, 0.0, aim.z).normalized()
 	for edge: PressResolver.ActionEdge in _resolver.process(_edges, frames):
 		if not edge.pressed:
 			buffer.release(edge.action)

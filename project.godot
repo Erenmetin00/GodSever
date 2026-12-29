@@ -29,6 +29,10 @@ window/stretch/mode="canvas_items"
 
 enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/combat/style/defiance_texts.en.translation")
+
 [layer_names]
 
 3d_physics/layer_1="world"

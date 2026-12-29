@@ -69,6 +69,9 @@ func _create_actors() -> void:
 func _wire() -> void:
 	input.view_yaw_provider = camera_rig.view_yaw
 	input.reference_direction_provider = _reference_direction
+	input.screen_yaw_provider = func() -> float:
+		var forward: Vector3 = camera_rig.view_forward()
+		return atan2(-forward.x, -forward.z)
 	input.aim_direction_provider = func(move_world: Vector3) -> Vector3:
 		return targeting.aim_direction(player.global_position, -player.global_basis.z, move_world,
 				camera_rig.view_origin(), camera_rig.view_forward())

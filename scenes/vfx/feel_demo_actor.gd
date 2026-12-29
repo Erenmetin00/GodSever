@@ -1,6 +1,12 @@
 extends CombatActor
 ## Stand-in for the feel demo: performs actions, freezes in hitstop, has no input, no AI and no real hits.
 
+@warning_ignore_start("unused_signal")
+signal landed
+signal charge_level_reached(level: int)
+signal sever_started(victim: CombatActor)
+@warning_ignore_restore("unused_signal")
+
 const WEAPON_SIZE := Vector3(0.09, 0.03, 1.0)
 
 @export var body_color: Color = Color.GRAY

@@ -122,3 +122,64 @@ func test_motion_reaches_its_keys() -> void:
 	assert_almost_eq(action.motion_at(8.0), 0.2, 0.0001)
 	assert_almost_eq(action.motion_at(10.0), 0.7, 0.0001)
 	assert_almost_eq(action.motion_at(40.0), 1.2, 0.0001)
+
+
+## 8 startup, 6 active, 15 recovery. Falls until frame 12, strikes in 13-14.
+func _plunge() -> ActionData:
+	var action: ActionData = _action(ActionData.Commitment.COMMIT, ActionData.FINISHER)
+	action.active_frames = 6
+	action.is_plunge = true
+	for window: Vector2i in [Vector2i(9, 12), Vector2i(13, 14)] as Array[Vector2i]:
+		var hit := HitData.new()
+		hit.group = action.hits.size()
+		hit.first_frame = window.x
+		hit.last_frame = window.y
+		action.hits.append(hit)
+	return action
+
+
+func test_plunge_waits_for_the_ground_before_its_last_hit_group(step: float = use_parameters([1.0, 0.5, 0.3])) -> void:
+	runner.request(_plunge())
+	for i: int in 200:
+		runner.advance(step)
+	assert_almost_eq(runner.elapsed, 12.0, 0.0001)
+	assert_eq(runner.phase(), ActionRunner.Phase.ACTIVE)
+	assert_true(runner.is_waiting_for_ground())
+	assert_almost_eq(runner.elapsed - runner.previous_elapsed, step, 0.0001, "the fall keeps hitting")
+	for kind: ActionRunner.Cancel in [C.DASH, C.GUARD, C.JUMP, C.ATTACK, C.ART] as Array[ActionRunner.Cancel]:
+		assert_false(runner.can_cancel(kind))
+	runner.land()
+	runner.advance(step)
+	assert_almost_eq(runner.elapsed, 12.0 + step, 0.0001)
+	assert_almost_eq(runner.previous_elapsed, 12.0, 0.0001)
+	assert_false(runner.is_waiting_for_ground())
+
+
+func test_plunge_from_low_height_leaves_out_the_rest_of_the_fall() -> void:
+	runner.request(_plunge())
+	runner.advance(8.0)
+	runner.advance(1.0)
+	runner.land()
+	runner.advance(1.0)
+	assert_eq(runner.frame(), 13)
+	assert_almost_eq(runner.previous_elapsed, 12.0, 0.0001)
+	runner.advance(16.0)
+	assert_true(runner.is_complete())
+
+
+func test_landing_means_nothing_to_other_actions() -> void:
+	runner.request(_action(ActionData.Commitment.FREE))
+	runner.land()
+	runner.advance(1.0)
+	assert_eq(runner.frame(), 1)
+	assert_false(runner.is_waiting_for_ground())
+
+
+func test_the_next_plunge_waits_again() -> void:
+	runner.request(_plunge())
+	runner.land()
+	runner.interrupt()
+	runner.request(_plunge())
+	for i: int in 40:
+		runner.advance(1.0)
+	assert_true(runner.is_waiting_for_ground())

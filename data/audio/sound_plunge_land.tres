@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SoundEvent" format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_event.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_kael_plunge_land_01.wav" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_kael_plunge_land_02.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_kael_plunge_land_03.wav" id="4"]
+
+[resource]
+script = ExtResource("1")
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+volume_db = -1.5
+pitch_spread = 0.04
+max_voices = 1
+bus = &"SFX"
+lead_frames = 0.0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SoundBank" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="SoundBank" format=3]
 
 [ext_resource type="Script" path="res://src/audio/sound_bank.gd" id="1"]
 [ext_resource type="Script" path="res://src/audio/sound_event.gd" id="2"]
@@ -24,6 +24,15 @@
 [ext_resource type="Resource" path="res://data/audio/sound_telegraph_unparryable.tres" id="22"]
 [ext_resource type="Resource" path="res://data/audio/sound_telegraph_clash.tres" id="23"]
 [ext_resource type="Resource" path="res://data/audio/sound_levy_death.tres" id="24"]
+[ext_resource type="Resource" path="res://data/audio/sound_charge_low.tres" id="25"]
+[ext_resource type="Resource" path="res://data/audio/sound_charge_full.tres" id="26"]
+[ext_resource type="Resource" path="res://data/audio/sound_plunge_land.tres" id="27"]
+[ext_resource type="Resource" path="res://data/audio/sound_sever_start.tres" id="28"]
+[ext_resource type="Resource" path="res://data/audio/sound_sever_hit.tres" id="29"]
+[ext_resource type="Resource" path="res://data/audio/sound_absorb.tres" id="30"]
+[ext_resource type="Resource" path="res://data/audio/sound_shield.tres" id="31"]
+[ext_resource type="Resource" path="res://data/audio/sound_shield_break.tres" id="32"]
+[ext_resource type="Resource" path="res://data/audio/sound_rank_up.tres" id="33"]
 
 [resource]
 script = ExtResource("1")
@@ -49,5 +58,14 @@ events = Dictionary[StringName, ExtResource("2")]({
 &"telegraph_crushing": ExtResource("21"),
 &"telegraph_unparryable": ExtResource("22"),
 &"telegraph_clash": ExtResource("23"),
-&"levy_death": ExtResource("24")
+&"levy_death": ExtResource("24"),
+&"charge_low": ExtResource("25"),
+&"charge_full": ExtResource("26"),
+&"plunge_land": ExtResource("27"),
+&"sever_start": ExtResource("28"),
+&"sever_hit": ExtResource("29"),
+&"absorb": ExtResource("30"),
+&"shield": ExtResource("31"),
+&"shield_break": ExtResource("32"),
+&"rank_up": ExtResource("33")
 })

@@ -122,3 +122,15 @@ func test_scene_contract() -> void:
 	var bare: Player = autofree(PLAYER_SCENE.instantiate())
 	assert_null(bare.intent_source)
 	assert_eq(bare.find_children("*", "IntentSource").size(), 0)
+
+
+func test_view_yaw_is_the_picture_and_survives_a_teleport() -> void:
+	await setup_flat(60)
+	source.view_yaw = 0.5
+	await step(2)
+	assert_eq(player.view_yaw(), 0.5)
+	source.screen_yaw = 0.2
+	await step(2)
+	assert_eq(player.view_yaw(), 0.2)
+	player.teleport(Transform3D.IDENTITY)
+	assert_eq(player.view_yaw(), 0.2)
