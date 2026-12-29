@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ActionData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/hits/hit_data.gd" id="1_mifr0"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_player_hit.tres" id="2_sf6qi"]
+[ext_resource type="Script" path="res://src/combat/hits/hit_path_data.gd" id="3_aeuus"]
+[ext_resource type="Script" path="res://src/combat/actions/action_data.gd" id="4_2g7xk"]
+
+[sub_resource type="Resource" id="Resource_6mobd"]
+script = ExtResource("1_mifr0")
+first_frame = 45
+last_frame = 49
+power = 40.0
+stagger = 20.0
+attack_class = 1
+reaction = 2
+hitstop_frames = 6
+knockback_m = 0.6
+feedback = ExtResource("2_sf6qi")
+
+[sub_resource type="Resource" id="Resource_ghu3t"]
+script = ExtResource("3_aeuus")
+frames = PackedFloat32Array(0, 20, 38, 44, 47, 49, 62, 89)
+grips = PackedVector3Array(0.35, 1, -0.25, 0.2, 1.75, 0.05, 0.15, 1.9, 0.1, 0.1, 1.8, -0.25, 0.05, 1.2, -0.6, 0, 0.9, -0.6, 0, 0.9, -0.6, 0.35, 1, -0.25)
+directions = PackedVector3Array(0.09950372, 0.5970223, -0.79602975, 0, 0.7507135, 0.6606279, 0, 0.49828386, 0.86701393, 0, 0.95358264, -0.30113137, 0, 0, -1, 0, -0.40000555, -0.9165127, 0, -0.40000555, -0.9165127, 0.09950372, 0.5970223, -0.79602975)
+length_m = 1.4
+radius_m = 0.12
+handle_m = 0.15
+
+[resource]
+script = ExtResource("4_2g7xk")
+id = &"spar_crushing"
+startup_frames = 44
+active_frames = 5
+recovery_frames = 40
+commitment = 2
+animation = &"spar_crushing"
+hits = Array[ExtResource("1_mifr0")]([SubResource("Resource_6mobd")])
+path = SubResource("Resource_ghu3t")
