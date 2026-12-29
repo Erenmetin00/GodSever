@@ -21,6 +21,8 @@ param(
     [int]$TimeoutSeconds = 120,
     # The 100 replays of the scenarios are split over this many processes.
     [ValidateRange(1, 8)][int]$ScenarioProcesses = 4,
+    # At most this many processes at once, 0 = no limit. For long searches next to other work.
+    [ValidateRange(0, 64)][int]$MaxProcesses = 0,
     # Only the self test uses other values for these two.
     [string]$FrameDataScript = 'tools/lint_frame_data.gd',
     [string]$ScenarioFolder = 'tests/scenarios',
@@ -64,6 +66,19 @@ function Start-Godot([string]$Name, [string[]]$Arguments, [string]$Shard = '') {
     [pscustomobject]@{
         Name = $Name; Process = $process; Clock = [System.Diagnostics.Stopwatch]::StartNew(); TimedOut = $false
         Out = $process.StandardOutput.ReadToEndAsync(); Err = $process.StandardError.ReadToEndAsync()
+    }
+}
+
+# Waits until one more process may start. A process that hangs must not block the queue for ever.
+function Wait-ForRoom($Runs) {
+    while ($MaxProcesses -gt 0) {
+        $alive = @($Runs | Where-Object { -not $_.Process.HasExited })
+        if ($alive.Count -lt $MaxProcesses) { return }
+        foreach ($run in $alive | Where-Object { $_.Clock.Elapsed.TotalSeconds -gt $TimeoutSeconds }) {
+            $run.TimedOut = $true
+            $run.Process.Kill($true)
+        }
+        Start-Sleep -Milliseconds 200
     }
 }
 
@@ -284,6 +299,7 @@ function Invoke-Suites {
     $runs = [ordered]@{}
     try {
         foreach ($job in $jobs) {
+            Wait-ForRoom @($runs.Values)
             $shard = if ($job.Contains('#')) { $job.Split('#')[1] } else { '' }
             $runs[$job] = Start-Godot (Get-SafeName $job) (Get-GodotArguments $job) $shard
         }
