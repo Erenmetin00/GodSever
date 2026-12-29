@@ -1,5 +1,8 @@
 class_name DummyActor extends CombatActor
-## Smallest possible opponent: stands, falls and can be launched.
+## Smallest possible opponent: stands, falls, can be launched and severed.
+
+var is_broken_now: bool = false
+var sever_calls: Array[String] = []
 
 
 static func create(config: MovementConfig) -> DummyActor:
@@ -33,6 +36,20 @@ func decide() -> void:
 func move() -> void:
 	if local_frames > 0.0:
 		motor.fly(Vector3.ZERO, local_frames)
+
+
+func is_broken() -> bool:
+	return is_broken_now
+
+
+func begin_sever(_by: CombatActor) -> void:
+	sever_calls.append("begin")
+
+
+func end_sever(_by: CombatActor, is_completed: bool) -> void:
+	sever_calls.append("end %s" % is_completed)
+	if is_completed:
+		health.take(health.current)
 
 
 func _react(event: HitEvent) -> void:

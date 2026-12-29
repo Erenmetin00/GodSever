@@ -99,6 +99,12 @@ func carry(offset: Vector3, fall_frames: float) -> void:
 	_move_air(offset + Vector3.UP * vertical.x)
 
 
+## Like carry() in the air, but falls at a fixed speed instead of accelerating.
+func plunge(offset: Vector3, speed: float, fall_frames: float) -> void:
+	_body.velocity.y = -speed
+	_move_air(offset + Vector3.DOWN * speed * CombatClock.frames_to_seconds(fall_frames))
+
+
 ## Lets momentum die at the rate that stops a run in `over_frames`. Returns the way still covered in this tick;
 ## the caller decides how much of it is walked.
 func brake(over_frames: float, frames: float) -> Vector3:
