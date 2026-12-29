@@ -77,3 +77,38 @@ func test_direction_is_relative_to_the_reference() -> void:
 	_mouse(MOUSE_BUTTON_RIGHT, true)
 	source.sample()
 	assert_eq(source.buffer.consume([A.HEAVY]).direction, BufferedInput.Direction.BACK, "view turned around")
+
+
+func test_lock_direction_is_flat_and_unit_length() -> void:
+	assert_eq(source.sample().lock_direction, Vector3.ZERO, "without a provider")
+	source.lock_direction_provider = func() -> Vector3: return Vector3(3.0, 5.0, -4.0)
+	assert_almost_eq(source.sample().lock_direction, Vector3(0.6, 0.0, -0.8), Vector3.ONE * 0.0001)
+	source.lock_direction_provider = func() -> Vector3: return Vector3.ZERO
+	assert_eq(source.sample().lock_direction, Vector3.ZERO, "without a lock")
+
+
+func test_active_gamepad_follows_deliberate_input() -> void:
+	assert_eq(source.active_gamepad(), -1)
+	_button(JOY_BUTTON_A, true, 2)
+	assert_eq(source.active_gamepad(), 2)
+	_key(KEY_W, true)
+	assert_eq(source.active_gamepad(), -1)
+	_button(JOY_BUTTON_A, false, 2)
+	assert_eq(source.active_gamepad(), -1, "letting go is no new input")
+	_axis(JOY_AXIS_LEFT_X, 0.15, 1)
+	_axis(JOY_AXIS_RIGHT_Y, -0.3, 1)
+	assert_eq(source.active_gamepad(), -1, "stick noise")
+	_axis(JOY_AXIS_LEFT_X, -0.9, 1)
+	assert_eq(source.active_gamepad(), 1)
+	_move_mouse(Vector2(1.0, 0.0))
+	assert_eq(source.active_gamepad(), 1, "a bumped mouse")
+	_mouse(MOUSE_BUTTON_LEFT, true)
+	assert_eq(source.active_gamepad(), -1)
+
+
+func test_a_lost_gamepad_is_no_longer_active() -> void:
+	_button(JOY_BUTTON_A, true, 1)
+	Input.joy_connection_changed.emit(0, false)
+	assert_eq(source.active_gamepad(), 1, "another one was unplugged")
+	Input.joy_connection_changed.emit(1, false)
+	assert_eq(source.active_gamepad(), -1)

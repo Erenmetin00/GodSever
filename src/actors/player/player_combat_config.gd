@@ -1,0 +1,24 @@
+class_name PlayerCombatConfig extends Resource
+## How Kael moves while he fights, scenes/player/player_combat_config.tres. Defence timing is in DefenseConfig,
+## attack timing in ActionData. The design documents name none of these numbers; all are provisional. Defaults are 0
+## on purpose.
+
+@export_group("Attacks")
+## A run stops within this time when an attack starts.
+@export var attack_brake_frames: float
+@export var air_attack_brake_frames: float
+## First frame of a dash that a light attack may replace: the one after the i-frames.
+@export var dash_attack_frame: float
+@export var air_dash_attack_frame: float
+## Attack motion ends this far from the body of an enemy, metres.
+@export var enemy_gap_m: float
+## Attack motion ends this far before a ledge, metres.
+@export var ledge_margin_m: float
+@export_group("Aerial pursuit")
+## Horizontal distance to the launched enemy that a pursuit aims for, metres.
+@export var pursuit_distance_m: float
+## Smaller = Kael closes in more sharply.
+@export var pursuit_approach_frames: float
+@export_group("Reactions")
+## 1 = even knockback, higher = most of it at the start.
+@export var knockback_ease: float
