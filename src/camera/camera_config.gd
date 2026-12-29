@@ -14,7 +14,20 @@ class_name CameraConfig extends Resource
 @export var soft_weight_input: float
 @export var soft_weight_distance: float
 @export var soft_weight_screen: float
+## Off: every kill ends the lock.
 @export var retarget_on_kill: bool
+## I-31: the next target after a kill must be this close to the view and to Kael, otherwise the lock ends.
+@export var retarget_angle_deg: float
+@export var retarget_distance_m: float
+## Length of the turn to the next target after a kill.
+@export var retarget_turn_frames: float
+@export_group("Soft target while a string runs, provisional")
+## A new target must rate this much better (0..1) than the one already aimed at.
+@export var soft_keep_margin: float
+## A stick points clearly at a target when it is this close to it ...
+@export var soft_stick_aim_deg: float
+## ... and every other target is further off by at least this.
+@export var soft_stick_lead_deg: float
 @export_group("Provisional, not in the design documents")
 @export var pivot_height_m: float
 @export var min_pitch_deg: float

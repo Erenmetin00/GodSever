@@ -31,14 +31,15 @@ static func lock_score(config: CameraConfig, origin: Vector3, view_origin: Vecto
 			distance / config.lock_break_distance_m, off_centre / half_view)
 
 
-## Rating after a kill. The camera still looks at the fallen target, so that direction stands in for
-## the view, and targets behind Kael stay eligible.
-static func successor_score(config: CameraConfig, origin: Vector3, fallen: Vector3, position: Vector3) -> float:
+## Rating after a kill (I-31). The angle is the way the camera would have to turn. Limits are inclusive.
+static func successor_score(config: CameraConfig, origin: Vector3, view: Vector3, position: Vector3) -> float:
 	var distance: float = origin.distance_to(position)
-	if _exceeds(distance, config.lock_break_distance_m):
+	var angle: float = ground_angle(view, position - origin)
+	var max_angle: float = deg_to_rad(config.retarget_angle_deg)
+	if _exceeds(distance, config.retarget_distance_m) or _exceeds(angle, max_angle):
 		return NOT_ELIGIBLE
-	var ratio: float = ground_angle(fallen - origin, position - origin) / PI
-	return weighted(config, ratio, distance / config.lock_break_distance_m, ratio)
+	var ratio: float = angle / max_angle
+	return weighted(config, ratio, distance / config.retarget_distance_m, ratio)
 
 
 ## Every ratio is 0 at its best and 1 at its limit.
