@@ -72,3 +72,12 @@ static func attack_of(bench: CombatBench, slot: String) -> Array[Dictionary]:
 static func step_own_frames(bench: CombatBench, frames: float) -> void:
 	var until: float = bench.local_time(PLAYER) + frames - 0.001
 	bench.step_until(func() -> bool: return bench.local_time(PLAYER) >= until, ticks(frames) + 400)
+
+
+## Makes a blast reach everyone within `radius_m`, however high. HitScanner looks for neighbours only as far as the
+## weapon is long, so the capsule must be longer than its radius.
+static func widen(action: ActionData, radius_m: float = 20.0) -> void:
+	var grip := Vector3(0.0, 1.0, radius_m)
+	action.path.grips = [grip, grip]
+	action.path.length_m = radius_m * 2.0
+	action.path.radius_m = radius_m
