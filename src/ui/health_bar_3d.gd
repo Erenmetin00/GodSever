@@ -1,6 +1,6 @@
 class_name HealthBar3D extends MeshInstance3D
 ## Health and poise or guard value above an enemy. Hidden until the first contact, fades out when nothing happens.
-## Broken is a cracked diamond above the bar and a pale bar; it stays as long as the state does.
+## Broken is a pale, cracked diamond above the bar; it stays as long as the state does.
 
 @export var visible_seconds: float = 4.0
 @export var fade_seconds: float = 0.5
@@ -87,9 +87,7 @@ func _show_values() -> void:
 	if not is_instance_valid(_actor):
 		return
 	set_instance_shader_parameter(&"health", _actor.health.current / _actor.health.maximum)
-	var is_broken: bool = _actor.is_broken()
-	_broken_mark.visible = is_broken
-	set_instance_shader_parameter(&"is_broken", 1.0 if is_broken else 0.0)
+	_broken_mark.visible = _actor.is_broken()
 	var enemy := _actor as Enemy
 	var has_guard: bool = enemy != null and enemy.guard != null
 	var poise: PoiseComponent = _actor.poise

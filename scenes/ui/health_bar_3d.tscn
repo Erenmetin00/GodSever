@@ -12,7 +12,6 @@ shader_parameter/trail_color = Color(0.95, 0.85, 0.6, 1)
 shader_parameter/health_color = Color(0.72, 0.13, 0.12, 1)
 shader_parameter/poise_color = Color(0.75, 0.78, 0.82, 1)
 shader_parameter/guard_color = Color(0.35, 0.6, 0.85, 1)
-shader_parameter/broken_color = Color(0.95, 0.85, 0.55, 1)
 shader_parameter/poise_share = 0.25
 
 [sub_resource type="QuadMesh" id="quad"]
