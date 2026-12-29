@@ -140,6 +140,23 @@ func test_a_vanished_victim_frees_kael(how: String = use_parameters(["free", "qu
 	assert_false(player.defence_against(HitEvent.new()).is_immune)
 
 
+func test_a_refused_or_released_victim_frees_kael(refuses: bool = use_parameters([true, false])) -> void:
+	await setup_combat()
+	watch_signals(director.context)
+	victim = _broken_at(Vector3(0.0, 0.0, -2.0))
+	victim.refuses_sever = refuses
+	await press_and_step(InputActions.SEVER)
+	if not refuses:
+		await step(35)
+		victim.break_free()
+	await step()
+	assert_eq(player.current_state(), Player.STATE_GROUNDED)
+	assert_eq(victim.sever_calls, ["begin"] as Array[String])
+	assert_signal_emitted_with_parameters(player, "sever_ended", [false])
+	assert_signal_not_emitted(director.context, "severed")
+	assert_false(player.defence_against(HitEvent.new()).is_immune)
+
+
 func test_a_victim_freed_after_its_death_changes_nothing() -> void:
 	await _begin()
 	await step(50)

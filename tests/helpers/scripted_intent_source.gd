@@ -4,6 +4,8 @@ class_name ScriptedIntentSource extends IntentSource
 
 var move: Vector2 = Vector2.ZERO
 var view_yaw: float = 0.0
+## NAN = like view_yaw.
+var screen_yaw: float = NAN
 var dash_held: bool = false
 var jump_held: bool = false
 var lock_direction: Vector3 = Vector3.ZERO
@@ -37,6 +39,7 @@ func sample() -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	intent.move = move
 	intent.view_yaw = view_yaw
+	intent.screen_yaw = screen_yaw
 	intent.dash_held = dash_held
 	intent.jump_held = jump_held
 	intent.lock_direction = lock_direction

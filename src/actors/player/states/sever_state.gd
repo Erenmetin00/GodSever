@@ -48,10 +48,10 @@ func prepare(victim: CombatActor) -> void:
 func enter(_intent: PlayerIntent) -> void:
 	_elapsed = 0.0
 	_is_completed = false
-	_is_open = true
 	player.motor.stop()
 	player.defense.set_invulnerable(true)
 	_victim.begin_sever(player)
+	_is_open = _is_held()
 	player.sever_started.emit(_victim)
 
 
@@ -69,7 +69,7 @@ func abort() -> void:
 	if not _is_open:
 		return
 	_is_open = false
-	if is_instance_valid(_victim) and _victim.is_inside_tree() and not _victim.is_dead():
+	if _is_held():
 		_victim.end_sever(player, false)
 
 
@@ -127,10 +127,14 @@ func _can_skip() -> bool:
 	return _elapsed >= player.combat_config.sever_skip_frames - ActionRunner.EPSILON
 
 
-## False as soon as it was freed, has left the arena or died in another way.
+## False as soon as the victim refused, was released, has left the arena or was freed.
 func _has_victim() -> bool:
-	return (is_instance_valid(_victim) and _victim.is_inside_tree() and not _victim.is_dead()
-			and player.context != null and _victim.context == player.context)
+	return player.context != null and _is_held() and _victim.context == player.context
+
+
+func _is_held() -> bool:
+	# By name until CombatActor declares it.
+	return is_instance_valid(_victim) and _victim.is_inside_tree() and _victim.call(&"is_severed_by", player)
 
 
 func _complete() -> void:

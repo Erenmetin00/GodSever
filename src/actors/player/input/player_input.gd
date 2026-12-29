@@ -25,6 +25,8 @@ const DIRECTION_CONE_COS: float = 0.5
 
 ## Returns the camera yaw in radians; wired by the scene.
 var view_yaw_provider: Callable
+## Callable() -> float: yaw of the picture that the player sees; without it the camera yaw counts.
+var screen_yaw_provider: Callable
 ## Callable() -> Vector3: towards the locked target, or Kael's facing. Without it every press is NEUTRAL.
 var reference_direction_provider: Callable
 ## Callable() -> Vector3: from Kael to the locked target, zero without a lock. Any length; height is ignored.
@@ -89,6 +91,7 @@ func sample() -> PlayerIntent:
 	intent.move = _read_move()
 	if view_yaw_provider.is_valid():
 		intent.view_yaw = view_yaw_provider.call()
+	intent.screen_yaw = screen_yaw_provider.call() if screen_yaw_provider.is_valid() else intent.view_yaw
 	if lock_direction_provider.is_valid():
 		var towards: Vector3 = lock_direction_provider.call()
 		intent.lock_direction = Vector3(towards.x, 0.0, towards.z).normalized()

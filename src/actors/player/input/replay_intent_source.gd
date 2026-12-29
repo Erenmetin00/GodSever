@@ -5,8 +5,8 @@ class_name ReplayIntentSource extends IntentSource
 signal finished
 
 const HEX_FLOAT_LENGTH: int = 16
-## Recording version -> fields per tick. Version 2 knows no soft target; it replays as "none".
-const TICK_SIZES: Dictionary[int, int] = {2: 6, InputRecorder.VERSION: 7}
+## Recording version -> fields per tick. Version 2 knows neither soft target nor screen yaw.
+const TICK_SIZES: Dictionary[int, int] = {2: 6, InputRecorder.VERSION: 8}
 
 var _ticks: Array = []
 var _index: int = 0
@@ -56,6 +56,7 @@ func sample() -> PlayerIntent:
 	intent.lock_direction = _direction_of(tick[5])
 	if tick.size() > 6:
 		intent.aim_direction = _direction_of(tick[6])
+		intent.screen_yaw = InputRecorder.decode_float(tick[7])
 	for operation: Array in tick[4]:
 		_apply(operation)
 	if is_finished():
@@ -93,7 +94,7 @@ static func _is_valid(data: Dictionary) -> bool:
 static func _is_valid_tick(tick: Variant, size: int) -> bool:
 	if not tick is Array or tick.size() != size or not tick[4] is Array:
 		return false
-	if not tick.slice(5).all(_is_valid_direction):
+	if not tick.slice(5, 7).all(_is_valid_direction) or (size > 7 and not _is_hex_float(tick[7])):
 		return false
 	if not (_is_number(tick[0]) and _is_number(tick[1]) and _is_hex_float(tick[2]) and _is_number(tick[3])):
 		return false

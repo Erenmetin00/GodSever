@@ -114,6 +114,15 @@ func test_a_lost_gamepad_is_no_longer_active() -> void:
 	assert_eq(source.active_gamepad(), -1)
 
 
+func test_screen_yaw_is_the_picture_and_falls_back_to_the_camera_yaw() -> void:
+	source.view_yaw_provider = func() -> float: return 1.0
+	assert_eq(source.sample().screen_yaw, 1.0)
+	source.screen_yaw_provider = func() -> float: return 0.7
+	var intent: PlayerIntent = source.sample()
+	assert_eq(intent.screen_yaw, 0.7)
+	assert_eq(intent.view_yaw, 1.0, "the stick keeps its own yaw")
+
+
 func test_aim_provider_gets_the_stick_but_never_back() -> void:
 	var asked: Array[Vector3] = []
 	source.reference_direction_provider = func() -> Vector3: return Vector3.FORWARD

@@ -178,13 +178,20 @@ func sever_frame() -> int:
 	return _states.sever.frame() if current_state() == STATE_SEVER else 0
 
 
+## Yaw of the picture the player sees, radians. Enemies outside of it start no attack (plan, I-30).
+func view_yaw() -> float:
+	return _intent.picture_yaw()
+
+
 func is_sprinting() -> bool:
 	return _sprinting
 
 
 ## Moves without interpolation smear and clears motion state. Only position and yaw are used; the body stays upright.
 func teleport(to: Transform3D) -> void:
+	var kept_yaw: float = view_yaw()
 	_intent = PlayerIntent.new()
+	_intent.view_yaw = kept_yaw
 	_states.sever.abort()
 	_actions.reset()
 	if not is_dead():
