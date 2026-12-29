@@ -15,10 +15,15 @@ var camera_rig: CameraRig
 func _ready() -> void:
 	_create_actors()
 	_wire()
-	for node: Node in find_children("*", "TargetPoint"):
-		targeting.register(node as TargetPoint)
 	camera_rig.snap()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_capture_mouse(true)
+
+
+func _process(_delta: float) -> void:
+	# In tight corners the camera ends up inside the model.
+	var visual: Node3D = player.get_node_or_null("Visual") as Node3D
+	if visual != null:
+		visual.visible = camera_rig.camera_distance() >= camera_rig.config.min_distance_m
 
 
 func _physics_process(_delta: float) -> void:
@@ -30,13 +35,17 @@ func _physics_process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_capture_mouse(false)
 	elif event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_capture_mouse(true)
+
+
+func _capture_mouse(captured: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+	input.mouse_look_enabled = captured
 
 
 func _create_actors() -> void:
-	InputBindings.install_defaults()
 	input = PlayerInput.new()
 	targeting = TargetingService.new()
 	add_child(input)
@@ -49,16 +58,26 @@ func _create_actors() -> void:
 	camera_rig.target = player
 	camera_rig.targeting = targeting
 	add_child(camera_rig)
-	targeting.config = camera_rig.config
+	input.mouse_sensitivity = camera_rig.config.mouse_sensitivity
+	input.stick_speed_deg = camera_rig.config.stick_speed_deg
 
 
 func _wire() -> void:
 	input.view_yaw_provider = camera_rig.view_yaw
+	input.reference_direction_provider = _reference_direction
 	camera_rig.look_provider = input.consume_look
 	input.lock_on_pressed.connect(func() -> void:
 		targeting.toggle_lock(player.global_position, camera_rig.view_origin(), camera_rig.view_forward()))
 	input.target_switch_requested.connect(func(side: int) -> void:
 		targeting.switch_target(side, camera_rig.view_origin(), camera_rig.view_forward()))
+
+
+## Toward and Back mean the locked target, otherwise Kael's facing.
+func _reference_direction() -> Vector3:
+	var locked: TargetPoint = targeting.locked_target()
+	if locked != null:
+		return locked.global_position - player.global_position
+	return -player.global_basis.z
 
 
 func _spawn() -> Transform3D:
