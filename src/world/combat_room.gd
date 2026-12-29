@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 		_player_dead_frames += CombatClock.frames_per_tick()
 		if _player_dead_frames >= RESTART_FRAMES:
 			restart()
-	elif levy.is_dead():
+	elif levy != null and levy.is_dead():
 		_levy_dead_frames += CombatClock.frames_per_tick()
 		if _levy_dead_frames >= LEVY_RETURN_FRAMES:
 			_levy_dead_frames = 0.0
@@ -53,11 +53,23 @@ func restart() -> void:
 	_player_dead_frames = 0.0
 	_levy_dead_frames = 0.0
 	player.revive(_spawn())
-	training_dummy.respawn(_marker("training_dummy"))
-	sparring_dummy.respawn(_marker("sparring_dummy"))
-	levy.respawn(_marker("levy"))
+	if levy != null:
+		training_dummy.respawn(_marker("training_dummy"))
+		sparring_dummy.respawn(_marker("sparring_dummy"))
+		levy.respawn(_marker("levy"))
 	camera_rig.set_view(player.global_rotation.y, deg_to_rad(START_PITCH_DEG))
 	camera_rig.snap()
+
+
+## For whoever brings other enemies. Forgets them at once, because a freed enemy must never be asked again.
+func clear_enemies() -> void:
+	for enemy: Enemy in [training_dummy, sparring_dummy, levy]:
+		if enemy != null:
+			director.remove_actor(enemy)
+			enemy.queue_free()
+	training_dummy = null
+	sparring_dummy = null
+	levy = null
 
 
 func _create_actors() -> void:

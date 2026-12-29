@@ -118,3 +118,13 @@ func _kill(actor: CombatActor) -> void:
 	event.result.damage = 99999.0
 	event.direction = Vector3.FORWARD
 	actor.on_hit_received(event)
+
+
+## The crowd benchmark brings its own enemies. A room that still asked its freed Levy crashed release builds.
+func test_an_emptied_room_keeps_running() -> void:
+	room.clear_enemies()
+	await wait_physics_frames(5)
+	assert_eq(room.director.context.actors, [room.player] as Array[CombatActor])
+	room.restart()
+	await wait_physics_frames(5)
+	assert_false(room.player.is_dead())

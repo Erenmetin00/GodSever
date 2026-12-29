@@ -32,6 +32,12 @@ var problems: Array[String] = []
 var _arena: Node = self
 var _room: Node
 var _tick_ms := PackedFloat64Array()
+## Creating a new enemy happens in a tick too, but is no part of the director's work.
+var _spawn_ms := PackedFloat64Array()
+## Everything scripts do in a tick: with and without a new enemy in it.
+var _scripts_ms := PackedFloat64Array()
+var _scripts_with_spawn_ms := PackedFloat64Array()
+var _tick_began: int = 0
 var _is_measuring: bool = false
 var _contacts: int = 0
 var _kills: int = 0
@@ -43,6 +49,9 @@ var _next_place: int = 0
 
 func _ready() -> void:
 	add_to_group(PerfRunner.PARTS)
+	# Last of all scripts, so that the time since the start of the tick contains the others.
+	process_physics_priority = 1000
+	get_tree().physics_frame.connect(func() -> void: _tick_began = Time.get_ticks_usec())
 	if allows_room and BenchArgs.from_command_line().is_on("room", true) and ResourceLoader.exists(ROOM):
 		_use_room()
 	if director == null:
@@ -66,13 +75,20 @@ func _is_benchmark() -> bool:
 func _physics_process(_delta: float) -> void:
 	if director == null or not problems.is_empty():
 		return
+	var spawn_began: int = Time.get_ticks_usec()
+	var has_spawned: bool = false
 	while not _respawns.is_empty() and _respawns[0] <= _tick:
 		_respawns.pop_front()
 		_spawn()
+		has_spawned = true
+	if _is_measuring and has_spawned:
+		_spawn_ms.append((Time.get_ticks_usec() - spawn_began) / 1000.0)
 	var before: int = Time.get_ticks_usec()
 	director.tick()
 	if _is_measuring:
 		_tick_ms.append((Time.get_ticks_usec() - before) / 1000.0)
+		var whole: PackedFloat64Array = _scripts_with_spawn_ms if has_spawned else _scripts_ms
+		whole.append((Time.get_ticks_usec() - _tick_began) / 1000.0)
 	_tick += 1
 
 
@@ -93,6 +109,9 @@ func bench_report() -> Dictionary:
 	ticks.limit_at_this_rate_ms = TICK_LIMITS.get(Engine.physics_ticks_per_second)
 	return {
 		director_tick_ms = ticks,
+		spawn_ms = BenchStats.summarize(_spawn_ms),
+		scripts_tick_ms = BenchStats.summarize(_scripts_ms),
+		scripts_tick_with_spawn_ms = BenchStats.summarize(_scripts_with_spawn_ms),
 		contacts = _contacts,
 		kills = _kills,
 		active = {
@@ -124,11 +143,10 @@ func _use_room() -> void:
 		_leave_room("no CombatDirector in it")
 		return
 	director = directors[0] as CombatDirector
-	for actor: CombatActor in director.context.actors.duplicate():
+	_room.call(&"clear_enemies")
+	for actor: CombatActor in director.context.actors:
 		if actor.team == CombatActor.Team.PLAYER:
 			player = actor
-		else:
-			actor.queue_free()
 	if player == null:
 		_leave_room("no player in its director")
 		return
