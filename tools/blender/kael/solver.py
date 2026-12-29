@@ -16,6 +16,9 @@ LEFT_ON_HANDLE = -0.07
 ## A handle lies diagonally across the palm: how far the wrist gives way towards the line of the forearm.
 WRIST_SHARE = 0.55
 WRIST_LIMIT = 48.0
+## When forearm and handle are nearly in line, nothing says how the fist is turned around the handle. Then it stays as
+## it was; this is the weight of the last frame against the forearm.
+KEEP_FIST = 1.5
 MAX_ARM = (rig.UPPER_ARM + rig.LOWER_ARM) * 0.985
 MAX_LEG = (rig.UPPER_LEG + rig.LOWER_LEG) * 0.985
 HIPS_REST = rig.HEAD["Hips"]
@@ -70,17 +73,29 @@ def _torso(pose, spec):
     pose.put("Head", head)
 
 
-def _hand_rotation(sign, handle, forearm):
-    """The blade leaves the fist at the thumb. `handle` and `forearm` are unit vectors."""
+class Memory:
+    """What an arm did in the frame before, so that it never turns the long way round."""
+
+    def __init__(self):
+        self.fingers = {}
+        self.twist = {}
+
+
+def _hand_rotation(sign, handle, forearm, last):
+    """The blade leaves the fist at the thumb. `handle` and `forearm` are unit vectors, `last` the fingers before."""
     fingers = forearm - handle * forearm.dot(handle)
+    if last is not None:
+        kept = last - handle * last.dot(handle)
+        fingers += kept.normalized() * KEEP_FIST if kept.length > 1e-3 else kept
     if fingers.length < 1e-3:
         fingers = handle.orthogonal()
     fingers.normalize()
+    square = fingers.copy()
     give = min(math.degrees(fingers.angle(forearm)) * WRIST_SHARE, WRIST_LIMIT)
     axis = fingers.cross(forearm)
     if axis.length > 1e-5:
         fingers = Quaternion(axis.normalized(), math.radians(give)) @ fingers
-    return rig.between(X * sign, -Y, fingers, handle), fingers
+    return rig.between(X * sign, -Y, fingers, handle), fingers, square
 
 
 def _elbow_pole(chest, sign, wrist, shoulder):
@@ -104,24 +119,19 @@ def _shoulder(pose, side, sign, target):
     pose.put(bone, Quaternion().slerp(turn, share) @ chest, start)
 
 
-def _twist_share(rotation, reference, axis, share):
-    """`reference` plus part of the turn around `axis` that leads to `rotation`."""
+def _twist(rotation, reference, axis, last):
+    """Degrees of the turn around `axis` that leads from `reference` to `rotation`, near the angle of the last frame."""
     turn = rotation @ reference.inverted()
-    projected = Vector((turn.x, turn.y, turn.z)).dot(axis)
-    twist = Quaternion((turn.w, *(axis * projected)))
-    if twist.magnitude < 1e-6:
-        return reference
-    twist.normalize()
-    if twist.w < 0:
-        twist.negate()
-    return Quaternion().slerp(twist, share) @ reference
+    angle = math.degrees(2 * math.atan2(Vector((turn.x, turn.y, turn.z)).dot(axis), turn.w))
+    return angle - 360 * round((angle - last) / 360)
 
 
-def _arm(pose, side, sign, chest, on_handle, handle, free, weight):
+def _arm(pose, memory, side, sign, on_handle, handle, free, weight):
     """Returns (gap to the handle, vector missing at the shoulder)."""
+    chest = pose.rotation["UpperChest"]
     forearm = (on_handle - pose.position["UpperChest"]).normalized()
     for _ in range(6):
-        held, fingers = _hand_rotation(sign, handle, forearm)
+        held, fingers, square = _hand_rotation(sign, handle, forearm, memory.fingers.get(side))
         palm = held @ -Z
         wrist = on_handle - fingers * rig.FIST_ALONG - palm * rig.FIST_PALM
         _shoulder(pose, side, sign, wrist if weight >= 1 else free.lerp(wrist, weight))
@@ -135,7 +145,10 @@ def _arm(pose, side, sign, chest, on_handle, handle, free, weight):
     lower = rig.between(X * sign, rest_hinge, forearm, hinge)
     hand = lower.slerp(held, weight)
     pose.put(side + "UpperArm", upper, shoulder)
-    pose.put(side + "LowerArm", _twist_share(hand, lower, forearm, 0.5), elbow)
+    twist = _twist(hand, lower, forearm, memory.twist.get(side, 0.0))
+    memory.fingers[side], memory.twist[side] = square, twist
+    # Half of the turn of the hand happens in the forearm, as with ulna and radius.
+    pose.put(side + "LowerArm", Quaternion(forearm, math.radians(twist * 0.5)) @ lower, elbow)
     pose.put(side + "Hand", hand, reached)
     missing = target - shoulder
     excess = max(0.0, missing.length - MAX_ARM)
@@ -166,16 +179,16 @@ def _leg(pose, side, foot, is_tucked):
     pose.put(side + "Toes", flat @ turned(0, max(0.0, lift - 50.0) if up < 0.02 else lift * 0.8))
 
 
-def solve(spec, edge):
-    """`edge` = direction of the blade's edge, Blender space."""
+def solve(spec, edge, memory):
+    """`edge` = direction of the blade's edge, Blender space. Solve the frames of a clip in order with one Memory."""
     pose = rig.Pose()
     _torso(pose, spec)
     chest = pose.rotation["UpperChest"]
     grip = path_space(spec.grip)
     handle = path_space(spec.direction).normalized()
     free = pose.position["Hips"] + chest @ body(*spec.left_free)
-    right = _arm(pose, "Right", -1, chest, grip + handle * RIGHT_ON_HANDLE, handle, grip, 1.0)
-    left = _arm(pose, "Left", 1, chest, grip + handle * LEFT_ON_HANDLE, handle, free, spec.left_on)
+    right = _arm(pose, memory, "Right", -1, grip + handle * RIGHT_ON_HANDLE, handle, grip, 1.0)
+    left = _arm(pose, memory, "Left", 1, grip + handle * LEFT_ON_HANDLE, handle, free, spec.left_on)
     _leg(pose, "Left", spec.left_foot, spec.tucked)
     _leg(pose, "Right", spec.right_foot, spec.tucked)
     pose.follow("weapon_l", "back", "hip_l", "chest_fx", "lock_on")

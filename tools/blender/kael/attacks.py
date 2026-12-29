@@ -14,46 +14,57 @@ MAX_LAG = 0.42
 LUNGE = 0.2
 
 
+## Steps longer than this are run, not lunged.
+RUN_M = 2.5
+
+
 def _angle(x, forward):
     return math.degrees(math.atan2(x, forward))
 
 
-def _turns(action):
-    """Weapon angle to the right without jumps at 180 degrees, and whether the weapon goes all the way round."""
-    result, last = [], None
-    for frame in range(action.total + 1):
-        x, y, z = action.direction_at(frame)
-        flat = math.hypot(x, z)
-        angle = _angle(x, -z) if flat > 0.35 else (last if last is not None else 0.0)
+def _turn_round(action):
+    """+1 or -1 if the weapon goes all the way round to the left or right while it hits, otherwise 0."""
+    total, last = 0.0, None
+    for frame in range(action.startup, action.last_active + 1):
+        x, _, z = action.direction_at(frame)
+        angle = _angle(x, -z)
         if last is not None:
-            while angle - last > 180:
-                angle -= 360
-            while angle - last < -180:
-                angle += 360
+            total += (angle - last + 180) % 360 - 180
         last = angle
-        result.append(angle)
-    active = result[action.startup:action.last_active + 1]
-    return result, abs(active[-1] - active[0]) > 300
+    return 0 if abs(total) < 300 else (-1 if total > 0 else 1)
 
 
-def _chest_yaw(action, frame):
-    grip = action.grip_at(frame)
-    blade = action.direction_at(frame)
+def _spin(action, side, frame):
+    """Body and feet turn once with the weapon. Degrees to the left."""
+    return side * 360.0 * step(action.startup - 1, action.last_active + 5, frame) if side else 0.0
+
+
+def _seen_from_body(value, spin):
+    """x and z of a HitPathData vector after the body has turned by `spin`."""
+    turn = math.radians(spin)
+    x, forward = value[0], -value[2]
+    return x * math.cos(turn) + forward * math.sin(turn), value[1], -(forward * math.cos(turn) - x * math.sin(turn))
+
+
+def _chest_yaw(action, side, frame):
+    spin = _spin(action, side, frame)
+    grip = _seen_from_body(action.grip_at(frame), spin)
+    blade = _seen_from_body(action.direction_at(frame), spin)
     flat = math.hypot(blade[0], blade[2])
     yaw = -1.1 * _angle(grip[0], 0.45 - grip[2])
     yaw -= 0.13 * _angle(blade[0], -blade[2]) * clamp(flat * 1.6 - 0.6)
     return clamp(yaw, -68, 68)
 
 
-def _chest_pitch(action, frame):
-    x, y, z = action.grip_at(frame)
+def _chest_pitch(action, side, frame):
+    _, y, z = _seen_from_body(action.grip_at(frame), _spin(action, side, frame))
     reach = step(0.15, 0.85, -z)
     return 3 + 24 * reach + 16 * clamp((1.0 - y) / 0.3) - 14 * clamp((y - 1.4) / 0.4) * (1 - reach)
 
 
 def _phases(action, frame):
-    wind = step(0, action.startup * 0.65, frame)
-    drive = step(action.startup - 4, action.startup + 2, frame)
+    wind = step(0, action.strike * 0.65, frame)
+    drive = step(action.strike - 4, action.strike + 2, frame)
     settle = 1 - step(action.last_active + action.recovery * 0.2, action.total - 1, frame)
     return wind * (1 - drive), drive * settle
 
@@ -63,7 +74,7 @@ def _ground_feet(action, frame, spin):
     neutral = Spec()
     moved = action.motion_at(frame)
     whole = action.motion_at(action.total)
-    land = action.startup + 1
+    land = action.strike + 1
     start = next((f for f in range(action.total) if action.motion_at(f) > 0.12 * whole), 0)
     start = max(0, min(start, land - 5))
     left, right = list(neutral.left_foot), list(neutral.right_foot)
@@ -91,9 +102,11 @@ def _ground_feet(action, frame, spin):
     lag = min(moved, MAX_LAG)
     right[2] = rear - lag * (1 - t)
     right[1] = 0.05 * math.sin(math.pi * t) + (0.02 if moved > MAX_LAG and t == 0 else 0.0)
-    push = step(action.startup - 5, action.startup, frame) * (1 - t)
+    push = step(action.strike - 5, action.strike, frame) * (1 - t)
     right[4] = 32 * push
     right[3] += 26 * push
+    if whole > RUN_M and frame <= land:
+        left, right = _running_steps(start, land, frame)
     if spin:
         turn = math.radians(spin)
         for foot in (left, right):
@@ -104,9 +117,27 @@ def _ground_feet(action, frame, spin):
     return tuple(left), tuple(right)
 
 
+def _running_steps(start, land, frame):
+    """Right foot forward, then the left one into the stance the attack ends in."""
+    neutral = Spec()
+    front, rear = neutral.left_foot, neutral.right_foot
+    middle = (start + land) * 0.5
+    half = land - middle
+    first, second = step(start, middle, frame), step(middle, land, frame)
+    away = front[2] + LUNGE
+    behind = rear[2] - MAX_LAG
+    left_forward = front[2] + (-0.45 - front[2]) * first + (away + 0.45) * second
+    right_forward = rear[2] + (0.42 - rear[2]) * first + (behind - 0.42) * second
+    left_lift = 0.05 * first + 0.16 * math.sin(math.pi * clamp((frame - middle) / half)) - 0.05 * second
+    right_lift = 0.15 * math.sin(math.pi * clamp((frame - start) / half))
+    left = [front[0], left_lift, left_forward, front[3], 50 * first * (1 - second)]
+    right = [rear[0], right_lift, right_forward, rear[3] + 20 * first, 32 * second]
+    return left, right
+
+
 def _air_feet(action, frame, hips_up):
     """One knee up, the other leg trails; the legs change places against the cut."""
-    swing = step(action.startup - 5, action.last_active + 2, frame)
+    swing = step(action.strike - 5, action.last_active + 2, frame)
     swing *= 1 - 0.5 * step(action.last_active + 6, action.total, frame)
     left = (-0.13, 0.42 - 0.22 * swing + hips_up, 0.24 - 0.42 * swing, 4.0, 18 + 34 * swing)
     right = (0.14, 0.2 + 0.2 * swing + hips_up, -0.3 + 0.46 * swing, -14.0, 58 - 36 * swing)
@@ -121,20 +152,15 @@ def specs(action):
     """One Spec per frame, 0 to Total."""
     count = action.total + 1
     weight = clamp(action.stagger / FULL_STAGGER, 0.45, 1.0)
-    turns, spins = _turns(action)
-    at = lambda function, lead: smooth([function(action, min(f + lead, action.total)) for f in range(count)], 1.3)
+    side = _turn_round(action)
+    at = lambda function, lead: smooth([function(action, side, min(f + lead, action.total)) for f in range(count)], 1.3)
     chest_yaw, hips_yaw = at(_chest_yaw, CHEST_LEAD), at(_chest_yaw, HIPS_LEAD)
     chest_pitch, hips_pitch = at(_chest_pitch, CHEST_LEAD), at(_chest_pitch, HIPS_LEAD)
     result = []
     for f in range(count):
         spec = Spec()
         wind, drive = _phases(action, f + HIPS_LEAD - 1)
-        spin = 0.0
-        if spins:
-            # Turning with the weapon: body and feet go round once, slightly ahead of the blade.
-            first, last = turns[action.startup], turns[action.last_active]
-            share = clamp((turns[min(f + 1, action.total)] - first) / (last - first))
-            spin = -360.0 * share * (1 if last > first else -1)
+        spin = _spin(action, side, f)
         low = clamp((1.0 - action.grip_at(min(f + 1, action.total))[1]) / 0.3)
         spec.hips = (0.06 * wind * -math.copysign(1, chest_yaw[f]) if abs(chest_yaw[f]) > 5 else 0.0,
                      -0.05 - (0.07 * wind + 0.09 * drive) * weight - 0.08 * low,

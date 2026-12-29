@@ -35,6 +35,8 @@ class Action:
         self.is_plunge = _value(text, "is_plunge", "false") == "true"
         self.absorb_last = int(_value(text, "absorb_last_frame", 0))
         self.stagger = max([float(value) for value in re.findall(r"(?m)^stagger = (\S+)$", text)] or [0.0])
+        # Elapsed frames when the first hit begins. Weapon arts stand a while in their Active phase before they strike.
+        self.strike = min([int(value) for value in re.findall(r"(?m)^first_frame = (\d+)$", text)]) - 1
         flat = _numbers(text, "motion_keys")
         self.motion_keys = list(zip(flat[0::2], flat[1::2]))
         self.frames = _numbers(text, "frames")

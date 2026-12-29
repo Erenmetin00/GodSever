@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/animation/kael_view.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/kael/kael.glb" id="2"]
+[ext_resource type="AnimationNodeBlendTree" path="res://scenes/characters/kael_animation_tree.tres" id="3"]
+[ext_resource type="Resource" path="res://scenes/characters/kael_view_config.tres" id="4"]
+
+[node name="Kael" type="Node3D" node_paths=PackedStringArray("tree", "clips")]
+script = ExtResource("1")
+config = ExtResource("4")
+tree = NodePath("AnimationTree")
+clips = NodePath("Model/AnimationPlayer")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+root_node = NodePath("../Model")
+tree_root = ExtResource("3")
+anim_player = NodePath("../Model/AnimationPlayer")
+callback_mode_process = 2
+active = false

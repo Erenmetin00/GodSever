@@ -1,9 +1,12 @@
 """Builds the G1 Kael (skeleton HUM, blocking mesh, all clips) and exports one .glb. Blocking, not finished art.
 
 Run:  blender --background --factory-startup --python tools/blender/make_kael.py -- <project folder> <output.glb>
+A third argument "travel" lets the Root bone make the step of the attack. That is not for the game, whose clips stay in
+place; it is the form in which src/animation/authoring/extract_clip_data.gd reads a motion curve out of a clip.
 Attack clips are derived from data/weapons/greatsword/*.tres. Run again after a HitPathData, a motion curve or frame
 data changed; tests/integration/animation reports clips that no longer match.
 """
+import copy
 import sys
 from pathlib import Path
 
@@ -46,7 +49,7 @@ def solve(specs, is_attack):
     Everywhere else the weapon comes to the hands."""
     blade = edges(specs)
     for _ in range(4):
-        missing = [solver.solve(spec, edge).reach for spec, edge in zip(specs, blade)]
+        missing = [one.reach for one in solve_in_order(specs, blade)]
         columns = [smooth([value[k] for value in missing], 1.2) for k in range(3)]
         for i, spec in enumerate(specs):
             fix = Vector(column[i] for column in columns)
@@ -56,11 +59,23 @@ def solve(specs, is_attack):
                 spec.reach_fix = fix if fix.length < 0.3 else fix.normalized() * 0.3
             else:
                 spec.grip = tuple(Vector(spec.grip) - Vector((-fix.x, fix.z, fix.y)))
-    return [solver.solve(spec, edge) for spec, edge in zip(specs, blade)]
+    return solve_in_order(specs, blade)
 
 
-def bake(rig, name, solved):
-    """One key per frame, frame 0 = before the first action frame."""
+def solve_loop(specs, is_attack):
+    """The arms remember the frame before, so a loop is solved in the middle of three rounds: there it closes."""
+    around = len(specs) - 1
+    rounds = [copy.deepcopy(spec) for _ in range(3) for spec in specs[:-1]] + [copy.deepcopy(specs[-1])]
+    return solve(rounds, is_attack)[around:2 * around + 1]
+
+
+def solve_in_order(specs, blade):
+    memory = solver.Memory()
+    return [solver.solve(spec, edge, memory) for spec, edge in zip(specs, blade)]
+
+
+def bake(rig, name, solved, travel):
+    """One key per frame, frame 0 = before the first action frame. `travel` = metres forward per frame, or None."""
     action = bpy.data.actions.new(name)
     slot = action.slots.new(id_type="OBJECT", name=rig.name)
     bag = action.layers.new("Layer").strips.new(type="KEYFRAME").channelbag(slot, ensure=True)
@@ -82,6 +97,8 @@ def bake(rig, name, solved):
         _curves(bag, bone, "rotation_quaternion", turns, count)
         if bone in MOVING:
             _curves(bag, bone, "location", places, count)
+        elif bone == "Root" and travel:
+            _curves(bag, bone, "location", [rest.to_3x3().inverted() @ Vector((0, -way, 0)) for way in travel], count)
     action.use_frame_range = True
     action.frame_start, action.frame_end = 0, count - 1
     track = rig.animation_data.nla_tracks.new()
@@ -122,15 +139,18 @@ def all_clips(actions):
 
 
 def main():
-    project, output = sys.argv[sys.argv.index("--") + 1:][:2]
+    project, output, *options = sys.argv[sys.argv.index("--") + 1:]
+    travels = "travel" in options
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     rig = skeleton.build_armature("SK_kael")
     triangles = figure.build_mesh(rig)
     rig.animation_data_create()
-    for name, (specs, is_attack) in sorted(all_clips(load_actions(project)).items()):
-        solved = solve(specs, is_attack)
-        bake(rig, name, solved)
+    actions = load_actions(project)
+    for name, (specs, is_attack) in sorted(all_clips(actions).items()):
+        solved = (solve_loop if name.endswith("_loop") else solve)(specs, is_attack)
+        action = actions.get(name.removeprefix("kael_gs_")) if travels else None
+        bake(rig, name, solved, [action.motion_at(f) for f in range(action.total + 1)] if action else None)
         worst = max(range(len(solved)), key=lambda i: solved[i].hand_gap)
         gap = solved[worst].hand_gap
         print("CLIP %-28s %3d frames, hands off the handle at most %4.1f cm (frame %d)%s" % (
@@ -140,7 +160,7 @@ def main():
         export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_frame_step=1,
         export_optimize_animation_size=False, export_def_bones=False, export_skins=True, export_morph=False,
         export_extras=False, export_cameras=False, export_lights=False)
-    slim(output, MOVING)
+    slim(output, MOVING + (("Root",) if travels else ()))
     print("EXPORTED %s, %d triangles, %d bones" % (output, triangles, len(rig.data.bones)))
 
 
