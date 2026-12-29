@@ -20,6 +20,8 @@ func test_path_is_the_one_of_phase_2() -> void:
 	var rig: CameraRig = RIG_SCENE.instantiate()
 	rig.target = target
 	rig.targeting = service
+	# Everything of Phase 3 is wired. It has to stay out of the way.
+	rig.air_combat_provider = func() -> bool: return false
 	add_child_autofree(rig)
 	rig.set_process(false)
 	await wait_physics_frames(2)
