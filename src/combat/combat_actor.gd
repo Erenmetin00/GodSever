@@ -85,8 +85,7 @@ func on_hit_dealt(event: HitEvent) -> void:
 func on_hit_received(event: HitEvent) -> void:
 	defense.note_result(event.result)
 	health.take(event.result.damage)
-	if event.result.outcome == HitResult.Outcome.HIT and poise != null and not poise.take(event.result.stagger):
-		event.result.reaction = HitData.Reaction.NONE
+	_let_poise_answer(event.result)
 	if health.is_depleted():
 		runner.interrupt()
 		_die(event)
@@ -95,6 +94,15 @@ func on_hit_received(event: HitEvent) -> void:
 		runner.interrupt()
 		_react(event)
 	hit_received.emit(event)
+
+
+## Poise only matters where a reaction is still possible; armour has already answered the others.
+func _let_poise_answer(result: HitResult) -> void:
+	if poise == null or result.outcome != HitResult.Outcome.HIT or result.reaction == HitData.Reaction.NONE:
+		return
+	if not poise.take(result.stagger):
+		result.reaction = HitData.Reaction.NONE
+		result.reaction_frames = 0.0
 
 
 func is_dead() -> bool:
