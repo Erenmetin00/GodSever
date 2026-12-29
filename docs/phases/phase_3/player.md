@@ -58,11 +58,11 @@ Without a lock, Toward is relative to Kael's facing. While running, Heavy theref
 
 After the merge, `integration` was run folder by folder, because `tests/integration/hits` never ends (below).
 
-- Green: frame data (26 actions), unit 288, and the integration folders camera 93, encounters 10, feedback 60, input 35, movement 63, pipeline 6, player_combat 132, weapons 12, world 23; combat acceptance 86. Lint: no error, one warning (`enemy.gd` has more than 300 lines).
+- Green: frame data (26 actions), unit 318, and the integration folders camera 93, encounters 10, feedback 71, style 28, ui 7, input 35, movement 63, pipeline 6, player_combat 132, weapons 12, world 23; acceptance 85 and 86. Lint: no error, one warning (`enemy.gd` has more than 300 lines).
 - **Red because of this branch, tests of other owners:**
   - `tests/integration/hits/test_greatsword_reach.gd`: `_plunge()` moves `elapsed` by hand and never calls `runner.land()`, so its loop does not end. With `runner.land()` in place of `runner.elapsed = hold` after the landing, a copy passed 9 of 9.
   - `tests/integration/enemies/test_against_kael.gd :: test_the_lunge_stops_at_a_ledge`: Kael now says where he looks, and the Lancer stands behind the view. With `source.view_yaw = PI` in `_duel()`, a copy passed.
-- **Red without this branch too:**
-  - `test_fight_scenario.gd` (3 tests, so no determinism runs): no seed gives a lively fight. Same on `feature/phase-03` at `44f5927`; still 100 identical runs at `d4e24a5`. The Levy hits only 1 to 3 times in 20 s.
-  - `test_reference_camera.gd :: test_camera_stays_out_of_walls_at_20_points`: same on `721357b`. Engine warning about an interpolated Camera3D moved outside the physics process.
+  - `tests/scenarios/test_fight_scenario.gd` (3 tests, so no determinism runs): none of the seeds 1 to 10 gives a lively fight. Green on `472c312`, the last state of `feature/phase-03` without this branch. Cause: Heavy in the air is now a plunge, which changes the scripted fights. Without the plunge exactly one of the 10 seeds is lively, so the margin was thin before; the Levy hits only 1 to 3 times in 20 s. Of the seeds 1 to 60, 24, 38 and 54 are lively, and 25 of 25 replays of seed 24 were identical. The 100 runs of the acceptance are missing until the test searches more seeds.
+- **Unstable without this branch too:**
+  - `test_reference_camera.gd :: test_camera_stays_out_of_walls_at_20_points`: failed on `721357b` and in most runs here, passed in the last one. Engine warning about an interpolated Camera3D moved outside the physics process.
   - `test_reference_scenario.gd :: test_randomness_outside_the_arena_is_caught`: fails by chance. Its randomness repeats the recording in 8 of 120 replays on `721357b`.
