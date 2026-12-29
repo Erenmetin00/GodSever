@@ -12,6 +12,8 @@ var _pitch: float = 0.0
 
 
 func _ready() -> void:
+	# It moves in _process, like the real rig. The engine warns about interpolated cameras that do.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(Camera3D.new())
 
 
