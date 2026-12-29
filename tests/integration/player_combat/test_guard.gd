@@ -47,11 +47,11 @@ func test_a_tap_plays_the_whole_parry_window(hz: int = use_parameters(RATES)) ->
 	assert_eq(player.current_state(), Player.STATE_GUARD, "recovering")
 
 
-func test_no_action_while_guarding_or_recovering() -> void:
+func test_no_jump_or_attack_while_guarding() -> void:
 	await setup_combat()
 	await press_and_step(InputActions.GUARD)
 	source.move = Vector2(1.0, 0.0)
-	for action: StringName in [InputActions.DASH, InputActions.JUMP, InputActions.LIGHT]:
+	for action: StringName in [InputActions.JUMP, InputActions.LIGHT]:
 		await press_and_step(action)
 		await step(12)
 		assert_eq(player.current_state(), Player.STATE_GUARD, action)
@@ -152,3 +152,24 @@ func test_guard_ends_when_the_ground_is_gone() -> void:
 	await step(2)
 	assert_eq(player.current_state(), Player.STATE_AIRBORNE)
 	assert_eq(defense.calls[-1], "end_guard")
+
+
+func test_dash_leaves_a_held_guard_once_the_parry_window_is_over(hz: int = use_parameters(RATES)) -> void:
+	await setup_combat(hz)
+	await press_and_step(InputActions.GUARD)
+	source.press(InputActions.DASH)
+	var guarded: int = 1
+	while player.current_state() == Player.STATE_GUARD and guarded < 100:
+		await step()
+		guarded += 1
+	assert_eq(player.current_state(), Player.STATE_DASH, "the early press waited in the buffer")
+	assert_eq(guarded - 1, 8 * hz / 60, "all 8 frames of the parry attempt are played")
+
+
+func test_dash_does_not_shorten_the_recovery_of_a_released_guard() -> void:
+	await setup_combat(60)
+	await press_and_step(InputActions.GUARD)
+	source.release(InputActions.GUARD)
+	await step(10)
+	await press_and_step(InputActions.DASH)
+	assert_eq(player.current_state(), Player.STATE_GUARD)

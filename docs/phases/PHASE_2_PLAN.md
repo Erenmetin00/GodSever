@@ -49,6 +49,11 @@ Only the owner edits a file. Needing a change elsewhere means reporting it, not 
 | I-11 | Attack motion | Stops at ledges and in front of the first enemy in the way |
 | I-12 | Launched enemies | Hits in the air hold them for the same 10f. No juggle weight yet, so endless juggles are possible (Phase 3) |
 | I-13 | Enemy at 20% health | Not Broken yet, because Sever is Phase 3 |
+| I-15 | Dash and guard | A dash leaves a held guard after the 8 frames of the parry attempt; it does not shorten the 16f after letting go |
+| I-16 | Guard tap | Always plays the 8 frames of the parry attempt, so the length of the tap never decides |
+| I-17 | Dash attack | From the first frame after the i-frames (ground 10, air 8); an earlier press waits in the buffer |
+| I-18 | Aerial pursuit | The jump out of a launcher that hit rises to the launch height and steers to the target until its apex |
+| I-19 | Hit immunity | Fairness rule 4 protects Kael only |
 | I-14 | Player death | Lies for 90f, then the test room starts again |
 
 ## Order

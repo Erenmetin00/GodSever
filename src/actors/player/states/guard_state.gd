@@ -41,8 +41,7 @@ func is_recovering() -> bool:
 func decide() -> void:
 	if _is_recovering or _is_held():
 		return
-	var next: int = floori(_elapsed + ActionRunner.EPSILON) + 1
-	if _has_parried or next > player.defense.config.parry_window.y:
+	if _has_parried or _is_parry_over():
 		_recovery_left = 0.0 if _has_parried else player.defense.config.guard_release_frames
 		_is_recovering = true
 		_lower()
@@ -56,8 +55,10 @@ func can_jump() -> bool:
 	return _is_free() and super()
 
 
+## Dash ranks above guard (Combat Design 5.2), so it leaves a held guard. The parry attempt and the recovery after
+## letting go are still paid in full; otherwise a dash would erase the price of a mistimed parry.
 func can_dash() -> bool:
-	return _is_free() and super()
+	return (_is_free() or (not _is_recovering and _is_parry_over())) and super()
 
 
 ## Pressing again after a parry answers the next hit of a string.
@@ -82,6 +83,11 @@ func after_contact() -> StringName:
 
 func _is_free() -> bool:
 	return _has_parried and not _is_recovering
+
+
+## Seen from the coming tick.
+func _is_parry_over() -> bool:
+	return floori(_elapsed + ActionRunner.EPSILON) + 1 > player.defense.config.parry_window.y
 
 
 func _is_held() -> bool:

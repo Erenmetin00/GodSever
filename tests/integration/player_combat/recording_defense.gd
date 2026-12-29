@@ -31,6 +31,11 @@ func set_armour(value: HitData.Reaction) -> void:
 	armour = value
 
 
+## The real one ends the guard by itself after a guard break; only calls of the player are of interest here.
+func note_result(_result: HitResult) -> void:
+	pass
+
+
 func has_riposte() -> bool:
 	return riposte
 

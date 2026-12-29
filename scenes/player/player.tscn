@@ -56,6 +56,7 @@ script = ExtResource("7")
 [node name="DefenseComponent" type="Node" parent="."]
 script = ExtResource("8")
 config = ExtResource("9")
+has_hit_immunity = true
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("10")
