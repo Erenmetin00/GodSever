@@ -2,11 +2,11 @@
 
 A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
 
-> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) in progress.** Playable: a grey test room with the greatsword, guard, parry and dodge against two dummies and one enemy. Characters, effects and sounds are placeholders.
+> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) in progress.** Playable: a grey test room with the whole greatsword, guard, parry, dodge and Sever against dummies, three kinds of enemies and three encounters. An animated blocking figure stands in for Kael. Characters, effects and sounds are placeholders.
 
 ## Start here
 
-1. [PHASE_2_REPORT.md](PHASE_2_REPORT.md) — current state, measurements, open points (Turkish); [PHASE_1_REPORT.md](PHASE_1_REPORT.md) — movement and camera; [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — design summary and risks
+1. [PHASE_3_REPORT.md](PHASE_3_REPORT.md) — draft of the current phase (Turkish); [PHASE_2_REPORT.md](PHASE_2_REPORT.md) — core combat; [PHASE_1_REPORT.md](PHASE_1_REPORT.md) — movement and camera; [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — design summary and risks
 2. [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md) — the game at a glance
 3. [docs/COMBAT_DESIGN.md](docs/COMBAT_DESIGN.md) — the core of the game
 4. [AGENTS.md](AGENTS.md) — rules for working on the project
