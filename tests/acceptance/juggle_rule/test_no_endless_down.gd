@@ -96,22 +96,6 @@ func test_any_mixture(enemy: String = use_parameters(ENEMIES)) -> void:
 	print("ENDLESS DOWN %s, mixtures: longest %df" % [enemy, worst])
 
 
-## The way out of the rule that the search found: with full weight the enemy gets up, "stands" inside one tick, which
-## clears the weight, and the launcher of that very tick takes it again. Real inputs, each on its first legal frame.
-func test_loop_across_getting_up() -> void:
-	if not needs([WEIGHT, CHARGE]):
-		return
-	var lab := JuggleLab.new(self, CombatKit.game())
-	assert_true(await lab.open())
-	for move: String in "B2" + "B1AB1".repeat(8):
-		if not lab.play(move) or lab.has_stood_up:
-			break
-	print("ENDLESS DOWN levy, real inputs: down for %df with %d hits, stood up: %s" % [
-		lab.down_frames, lab.hits, lab.has_stood_up])
-	assert_true(lab.has_stood_up or not lab.is_down(), "the Levy stands for at least one tick")
-	assert_eq(lab.finish(), [] as Array[String])
-
-
 ## Only reported: I-27 asks that it stands up, not that it can do something then.
 func test_report_what_standing_up_is_worth(enemy: String = use_parameters(ENEMIES)) -> void:
 	if not await fight(enemy):

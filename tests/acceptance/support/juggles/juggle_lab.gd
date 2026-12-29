@@ -74,6 +74,10 @@ func open() -> bool:
 	return true
 
 
+func bench() -> CombatBench:
+	return _bench
+
+
 func save() -> Array:
 	var roots: Array[Object] = [_bench.source, player, enemy, _bench.director.context]
 	return [WorldState.of(roots), down_frames, bound_frames, hits, has_stood_up, has_come_free, _contacts_of_action]
