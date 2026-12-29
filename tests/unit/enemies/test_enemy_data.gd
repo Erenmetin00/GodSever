@@ -3,6 +3,8 @@ extends GutTest
 
 const CONFIGS: Dictionary[String, String] = {
 	"res://data/enemies/levy/levy_config.tres": "res://scenes/enemies/levy.tscn",
+	"res://data/enemies/shieldbearer/shieldbearer_config.tres": "res://scenes/enemies/shieldbearer.tscn",
+	"res://data/enemies/lancer/lancer_config.tres": "res://scenes/enemies/lancer.tscn",
 	"res://data/enemies/sparring/sparring_dummy_config.tres": "res://scenes/enemies/sparring_dummy.tscn",
 }
 const PLAYER_RADIUS_M: float = 0.35
@@ -16,7 +18,7 @@ func _attacks() -> Array[EnemyAttackData]:
 
 
 func test_there_is_something_to_check() -> void:
-	assert_eq(_attacks().size(), 6)
+	assert_eq(_attacks().size(), 10)
 
 
 func test_telegraphs_and_damage() -> void:

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_config.gd" id="2_config"]
+[ext_resource type="Resource" path="res://data/enemies/shieldbearer/attack_shieldbearer_swing.tres" id="3_shieldbearer_swing"]
+[ext_resource type="Resource" path="res://data/enemies/shieldbearer/attack_shieldbearer_crush.tres" id="4_shieldbearer_crush"]
+
+[sub_resource type="Resource" id="Resource_shieldbearer_swing"]
+script = ExtResource("1_attack")
+action = ExtResource("3_shieldbearer_swing")
+telegraph_frames = 34
+max_range_m = 2.3
+weight = 2.0
+shield_up_frames = 20
+
+[sub_resource type="Resource" id="Resource_shieldbearer_crush"]
+script = ExtResource("1_attack")
+action = ExtResource("4_shieldbearer_crush")
+telegraph_frames = 48
+max_range_m = 2.5
+shield_up_frames = 28
+
+[resource]
+script = ExtResource("2_config")
+max_health = 300.0
+max_poise = 30.0
+max_guard = 70.0
+guard_break_frames = 90.0
+shield_half_angle_deg = 70.0
+broken_health_share = 0.2
+get_up_frames = 20.0
+air_hold_frames = 10.0
+air_pop_m = 0.3
+slam_speed = 28.0
+knockback_sweep_share = 0.35
+death_slide_frames = 24.0
+aggro_range_m = 12.0
+lose_range_m = 18.0
+preferred_distance_m = 3.0
+distance_band_m = 0.6
+circle_speed = 1.0
+back_off_speed = 1.4
+attacks = Array[ExtResource("1_attack")]([SubResource("Resource_shieldbearer_swing"), SubResource("Resource_shieldbearer_crush")])
+pause_min_frames = 55.0
+pause_max_frames = 110.0
+pause_after_hit_frames = 20.0
+attack_angle_deg = 15.0

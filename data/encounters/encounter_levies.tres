@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://src/world/encounter_spawn.gd" id="1_spawn"]
+[ext_resource type="Script" path="res://src/world/encounter_wave.gd" id="2_wave"]
+[ext_resource type="Script" path="res://src/world/encounter_data.gd" id="3_data"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/levy.tscn" id="4_levy"]
+
+[sub_resource type="Resource" id="spawn_1_1"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(-2.96, 0, -6.34)
+
+[sub_resource type="Resource" id="spawn_1_2"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(0.0, 0, -7.5)
+delay_frames = 10.0
+
+[sub_resource type="Resource" id="spawn_1_3"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(2.96, 0, -6.34)
+delay_frames = 20.0
+
+[sub_resource type="Resource" id="wave_1"]
+script = ExtResource("2_wave")
+spawns = Array[ExtResource("1_spawn")]([SubResource("spawn_1_1"), SubResource("spawn_1_2"), SubResource("spawn_1_3")])
+pause_frames = 30.0
+
+[sub_resource type="Resource" id="spawn_2_1"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(-6.93, 0, -4.0)
+
+[sub_resource type="Resource" id="spawn_2_2"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(-2.74, 0, -7.52)
+delay_frames = 15.0
+
+[sub_resource type="Resource" id="spawn_2_3"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(2.74, 0, -7.52)
+delay_frames = 30.0
+
+[sub_resource type="Resource" id="spawn_2_4"]
+script = ExtResource("1_spawn")
+scene = ExtResource("4_levy")
+place = Vector3(6.93, 0, -4.0)
+delay_frames = 45.0
+
+[sub_resource type="Resource" id="wave_2"]
+script = ExtResource("2_wave")
+spawns = Array[ExtResource("1_spawn")]([SubResource("spawn_2_1"), SubResource("spawn_2_2"), SubResource("spawn_2_3"), SubResource("spawn_2_4")])
+begins_at_left = 1
+pause_frames = 45.0
+
+[resource]
+script = ExtResource("3_data")
+id = &"levies"
+waves = Array[ExtResource("2_wave")]([SubResource("wave_1"), SubResource("wave_2")])

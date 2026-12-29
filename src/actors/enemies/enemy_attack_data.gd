@@ -10,6 +10,14 @@ class_name EnemyAttackData extends Resource
 @export var weight: float = 1.0
 ## Untracked frames right before the first active frame, so a late dodge is not followed.
 @export var tracking_stop_frames: int = 8
+## Preferred while the target runs straight away (EnemyConfig.retreat_mps).
+@export var answers_retreat: bool = false
+## The step into the attack leaves this much room between both bodies.
+@export var keep_gap_m: float = 0.0
+## 0 = may carry the enemy over a ledge.
+@export var ledge_margin_m: float = 0.0
+## A shield stays up for this many frames of the telegraph.
+@export var shield_up_frames: int = 0
 
 
 func is_in_range(distance_m: float) -> bool:

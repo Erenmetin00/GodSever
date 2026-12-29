@@ -3,6 +3,8 @@ class_name EnemyTestCase extends GutTest
 ## Hits are made by hand and applied between two ticks, which is where the director applies them.
 
 const LEVY: PackedScene = preload("res://scenes/enemies/levy.tscn")
+const SHIELDBEARER: PackedScene = preload("res://scenes/enemies/shieldbearer.tscn")
+const LANCER: PackedScene = preload("res://scenes/enemies/lancer.tscn")
 const TRAINING: PackedScene = preload("res://scenes/enemies/training_dummy.tscn")
 const SPARRING: PackedScene = preload("res://scenes/enemies/sparring_dummy.tscn")
 const DEFENSE: DefenseConfig = preload("res://data/combat/defense_config.tres")
@@ -96,6 +98,20 @@ func make_launch(height_m: float = 3.2) -> HitEvent:
 	event.request.hit.launch_height_m = height_m
 	event.request.hit.flags = HitData.FLAG_LAUNCH
 	return event
+
+
+func make_tough(who: Enemy = enemy) -> void:
+	who.health.maximum = 1.0e9
+	who.health.refill()
+
+
+## Another enemy in the same arena.
+func add_enemy(scene: PackedScene, at: Vector3) -> Enemy:
+	var other: Enemy = scene.instantiate()
+	other.position = at
+	add_child_autofree(other)
+	director.add_actor(other)
+	return other
 
 
 ## Highest point reached within `ticks`.

@@ -179,7 +179,7 @@ func test_switching_without_lock_does_nothing() -> void:
 
 func test_kill_moves_to_the_best_remaining_target() -> void:
 	var first: TargetPoint = _point(Vector3(0.0, 1.0, -3.0))
-	var far: TargetPoint = _point(Vector3(0.0, 1.0, -20.0))
+	var far: TargetPoint = _point(Vector3(0.0, 1.0, -11.0))
 	var near: TargetPoint = _point(Vector3(1.0, 1.0, -5.0))
 	_toggle()
 	assert_eq(service.locked_target(), first)
@@ -190,6 +190,33 @@ func test_kill_moves_to_the_best_remaining_target() -> void:
 	far.defeat()
 	assert_null(service.locked_target())
 	assert_signal_emit_count(service, "lock_changed", 4)
+
+
+func test_kill_ends_the_lock_beyond_60_degrees_or_12_m() -> void:
+	# Heights are zero, so that the distances are exact.
+	for case: Array in [[59.5, 11.0, true], [60.5, 11.0, false], [-59.5, 11.0, true], [-60.5, 5.0, false],
+			[0.0, 12.0, true], [0.0, 12.1, false], [180.0, 3.0, false]]:
+		var first: TargetPoint = _point(Vector3(0.0, 0.0, -3.0))
+		_toggle()
+		service.view_direction = VIEW
+		service.tick(Vector3.ZERO, 1.0)
+		var next: TargetPoint = _point(Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(case[0] as float)) * (case[1] as float))
+		first.defeat()
+		assert_eq(service.locked_target() == next, case[2] as bool, str(case))
+		assert_eq(service.is_handover(), case[2] as bool, str(case))
+		next.defeat()
+		assert_null(service.locked_target())
+
+
+func test_after_a_kill_the_view_counts_and_not_the_fallen_target() -> void:
+	var first: TargetPoint = _point(Vector3(0.0, 1.0, -3.0))
+	_point(Vector3(-3.0, 1.0, 0.0))
+	var right: TargetPoint = _point(Vector3(3.0, 1.0, -1.0))
+	_toggle()
+	assert_false(service.is_handover(), "chosen by hand")
+	service.view_direction = Vector3(1.0, -0.3, -0.5)
+	first.defeat()
+	assert_eq(service.locked_target(), right)
 
 
 func test_kill_unlocks_when_retargeting_is_off() -> void:

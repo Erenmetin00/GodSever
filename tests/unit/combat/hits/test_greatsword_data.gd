@@ -2,9 +2,14 @@ extends GutTest
 
 const WEAPON := "res://data/weapons/greatsword/weapon_greatsword.tres"
 const BIBLE := "res://docs/WEAPON_DESIGN_BIBLE.md"
-const SLOTS: Array[StringName] = [&"l1", &"l2", &"l3", &"l4", &"h", &"bh", &"dl", &"al1", &"al2", &"al3"]
+const SLOTS: Array[StringName] = [&"l1", &"l2", &"l3", &"l4", &"pl", &"h", &"hc", &"th", &"bh", &"dl",
+		&"al1", &"al2", &"al3", &"ah", &"wa", &"sw"]
 const GROUND_STRING: Array[StringName] = [&"l1", &"l2", &"l3", &"l4"]
 const AIR_STRING: Array[StringName] = [&"al1", &"al2", &"al3"]
+const AIR: Array[StringName] = [&"al1", &"al2", &"al3", &"ah"]
+## Attacks that hit only in a part of their active frames (plan, I-22 and I-24).
+const PARTLY_ACTIVE: Array[StringName] = [&"ah", &"wa"]
+const HOLD_FRAMES: int = 20
 
 var weapon: WeaponData
 
@@ -23,6 +28,10 @@ func _bible_row(slot: StringName) -> PackedStringArray:
 	return PackedStringArray()
 
 
+func _turn(path_a: HitPathData, frame_a: float, path_b: HitPathData, frame_b: float) -> float:
+	return rad_to_deg(path_a.direction_at(frame_a).angle_to(path_b.direction_at(frame_b)))
+
+
 func _tip_speed(path: HitPathData, frame: float) -> float:
 	return path.tip_at(frame + 0.5).distance_to(path.tip_at(frame - 0.5))
 
@@ -39,20 +48,27 @@ func test_numbers_equal_the_weapon_bible(slot: StringName = use_parameters(SLOTS
 	for hit: HitData in action.hits:
 		power += hit.power
 		stagger += hit.stagger
-		assert_eq([hit.first_frame, hit.last_frame], [action.startup_frames + 1, action.last_active_frame()])
+		if slot not in PARTLY_ACTIVE:
+			assert_eq([hit.first_frame, hit.last_frame], [action.startup_frames + 1, action.last_active_frame()])
 		assert_not_null(hit.feedback)
 	assert_eq([power, stagger], [row[7].to_float(), row[8].to_float()])
 	assert_eq(ActionData.Commitment.keys()[action.commitment], row[9])
+	assert_eq(action.animation, StringName("kael_gs_" + slot), "plan, contracts")
 
 
 func test_special_rules() -> void:
 	assert_eq(weapon.actions.size(), SLOTS.size())
 	for slot: StringName in SLOTS:
 		var action: ActionData = weapon.slot(slot)
-		assert_eq(action.is_air, slot.begins_with("al"), slot)
-		assert_eq(action.air_hold_frames, 10 if action.is_air else 0, slot)
+		assert_eq(action.is_air, slot in AIR, slot)
+		assert_eq(action.air_hold_frames, 14 if slot == &"ah" else 10 if action.is_air else 0, slot)
 		assert_eq(action.is_launcher(), slot == &"bh", slot)
-		assert_eq(action.armour != HitData.Reaction.NONE, slot in [&"l3", &"l4"], slot)
+		assert_eq(action.armour != HitData.Reaction.NONE, slot in [&"l3", &"l4", &"pl"], slot)
+		assert_eq(action.is_plunge, slot == &"ah", slot)
+		assert_eq(action.priority, 25 if slot == &"wa" else 20, slot)
+		assert_eq(action.charge_levels.is_empty(), slot != &"hc", slot)
+		assert_eq(action.absorb_last_frame > 0, slot == &"wa", slot)
+		assert_eq(action.pause_followup != &"", slot == &"l2", slot)
 	assert_eq(weapon.slot(&"bh").hits[0].launch_height_m, 3.2)
 	assert_eq(weapon.slot(&"bh").hits[0].reaction, HitData.Reaction.LAUNCH)
 	assert_eq(weapon.slot(&"l4").hits[0].reaction, HitData.Reaction.KNOCKDOWN)
@@ -60,9 +76,87 @@ func test_special_rules() -> void:
 
 
 func test_hitstop_follows_combat_design() -> void:
-	var expected: Dictionary[StringName, int] = {&"l4": 6, &"h": 6, &"al3": 6, &"bh": 7}
+	var expected: Dictionary[StringName, int] = {
+		&"l4": 6, &"h": 6, &"hc": 6, &"th": 6, &"al3": 6, &"ah": 6, &"wa": 6, &"sw": 6, &"bh": 7}
 	for slot: StringName in SLOTS:
-		assert_eq(weapon.slot(slot).hits[0].hitstop_frames, expected.get(slot, 3), slot)
+		for hit: HitData in weapon.slot(slot).hits:
+			assert_eq(hit.hitstop_frames, expected.get(slot, 3), slot)
+
+
+## Combat Design 6: light 8, heavy 18, launcher 25.
+func test_juggle_weight_by_class() -> void:
+	var expected: Dictionary[int, float] = {3: 8.0, 6: 18.0, 7: 25.0}
+	for slot: StringName in SLOTS:
+		for hit: HitData in weapon.slot(slot).hits:
+			assert_eq(hit.juggle_weight, expected[hit.hitstop_frames], slot)
+
+
+func test_pause_branch() -> void:
+	var l2: ActionData = weapon.slot(&"l2")
+	assert_eq([l2.pause_followup, l2.pause_first_frame, l2.pause_last_frame], [&"gs_pl", 14, 30])
+	assert_eq(weapon.find(l2.pause_followup), weapon.slot(&"pl"))
+
+
+func test_charge() -> void:
+	var hc: ActionData = weapon.slot(&"hc")
+	assert_eq(hc.charge_levels, PackedVector2Array([Vector2(20, 1.0), Vector2(45, 1.6)]))
+	assert_eq(hc.charge_skip_frames, HOLD_FRAMES)
+	assert_ne(hc.hits[0].flags & HitData.FLAG_GUARD_CRUSH, 0)
+
+
+## H turns into the hold after its frame 20, and the hold can be left at any moment after that.
+func test_the_charge_hold_connects_to_the_cleave() -> void:
+	var h: HitPathData = weapon.slot(&"h").path
+	var hc: HitPathData = weapon.slot(&"hc").path
+	assert_lt(_turn(h, HOLD_FRAMES, hc, 0.0), 1.0)
+	assert_lt(h.grip_at(HOLD_FRAMES).distance_to(hc.grip_at(0.0)), 0.01)
+	for frame: int in HOLD_FRAMES + 1:
+		assert_lt(_turn(h, HOLD_FRAMES, hc, frame), 8.0, "frame %d" % frame)
+		assert_lt(h.grip_at(HOLD_FRAMES).distance_to(hc.grip_at(frame)), 0.08, "frame %d" % frame)
+	assert_eq(weapon.slot(&"hc").motion_at(HOLD_FRAMES), 0.0, "no step while holding")
+
+
+## Falling repeats the last frame before the landing group, so nothing may move there.
+func test_plunge() -> void:
+	var ah: ActionData = weapon.slot(&"ah")
+	assert_eq(ah.hits.size(), 2)
+	assert_ne(ah.hits[0].group, ah.hits[1].group)
+	assert_eq(ah.hits[0].first_frame, ah.startup_frames + 1)
+	assert_eq(ah.hits[0].last_frame + 1, ah.hits[1].first_frame)
+	assert_eq(ah.hits[1].last_frame, ah.last_active_frame())
+	assert_gt(ah.hits[1].power, ah.hits[0].power, "the landing is the strong part")
+	for hit: HitData in ah.hits:
+		assert_ne(hit.flags & HitData.FLAG_SLAM, 0)
+	var hold: float = ah.hits[1].first_frame - 1.0
+	assert_lt(_turn(ah.path, hold - 2.0, ah.path, hold), 0.5)
+	assert_lt(ah.path.grip_at(hold - 2.0).distance_to(ah.path.grip_at(hold)), 0.01)
+	assert_almost_eq(ah.motion_at(hold - 2.0), ah.motion_at(ah.total_frames()), 0.001)
+	assert_lt(ah.path.tip_at(hold).y, 0.0, "the point leads the fall")
+	for frame: int in range(ah.last_active_frame(), ah.total_frames() + 1):
+		assert_gt(ah.path.tip_at(frame).y, 0.0, "on the ground, frame %d" % frame)
+
+
+func test_weapon_art() -> void:
+	var wa: ActionData = weapon.slot(&"wa")
+	assert_eq([wa.absorb_first_frame, wa.absorb_last_frame, wa.absorb_damage_share], [1, 20, 0.5])
+	assert_eq(wa.hits.size(), 1)
+	assert_gt(wa.hits[0].first_frame, wa.absorb_last_frame, "first absorbs, then strikes")
+	assert_eq(wa.hits[0].last_frame, wa.last_active_frame())
+
+
+## The whole turn lies inside the active frames.
+func test_turning_weight_goes_all_the_way_round() -> void:
+	var pl: ActionData = weapon.slot(&"pl")
+	var turned: float = 0.0
+	for frame: int in range(pl.startup_frames, pl.last_active_frame()):
+		var from: Vector3 = pl.path.direction_at(frame)
+		var to: Vector3 = pl.path.direction_at(frame + 1)
+		turned += rad_to_deg(Vector2(from.x, from.z).angle_to(Vector2(to.x, to.z)))
+	assert_lt(turned, -360.0, "right to left, one full turn")
+	# A Light in the pause arrives while L2 comes back to the guard, or later.
+	var l2: ActionData = weapon.slot(&"l2")
+	var pressed: float = l2.cancel_frame + l2.pause_first_frame - 1.0
+	assert_lt(_turn(l2.path, pressed, pl.path, 0.0), 45.0)
 
 
 func test_strings_are_linked() -> void:
@@ -97,9 +191,12 @@ func test_the_swing_has_weight(slot: StringName = use_parameters(SLOTS)) -> void
 	var peak: float = speeds.max()
 	var peak_frame: int = speeds.find(peak) + 1
 	gut.p("%s peak %.2f m/f at %d" % [slot, peak, peak_frame])
-	assert_between(peak_frame, action.startup_frames, action.last_active_frame(), "fastest while it can hit")
+	# The weapon art absorbs first and strikes late.
+	var before_strike: int = action.hits[0].first_frame - 1
+	assert_between(peak_frame, before_strike, action.last_active_frame(), "fastest while it can hit")
 	var still: int = 0
-	for frame: int in range(2, action.startup_frames):
+	# The hold of a charge is not the calm before the strike.
+	for frame: int in range(action.charge_skip_frames + 2, before_strike):
 		still += 1 if speeds[frame - 1] < peak * 0.12 else 0
 	assert_gt(still, 1, "settles before the strike")
 	for frame: int in range(action.last_active_frame() + 8, action.total_frames()):
@@ -121,11 +218,13 @@ func test_the_step_comes_with_the_strike(slot: StringName = use_parameters(SLOTS
 	var total: float = action.motion_at(action.total_frames())
 	if action.is_air:
 		assert_between(total, 0.3, 0.6)
+	elif slot == &"th":
+		assert_almost_eq(total, 5.0, 0.001, "Weapon Bible 2")
 	else:
 		assert_between(total, 0.899, 1.601)
 	assert_almost_eq(action.motion_at(action.last_active_frame() + 4.0), total, 0.001, "planted in recovery")
-	# The dash attack keeps the speed of the dash instead.
-	if slot != &"dl":
+	# The dash attack keeps the speed of the dash instead, and Breach is the run itself.
+	if slot not in [&"dl", &"th"]:
 		assert_lt(action.motion_at(action.startup_frames * 0.6), total * 0.2, "little movement while lifting")
 
 
@@ -133,7 +232,8 @@ func test_directions_differ() -> void:
 	var at_front: Dictionary[StringName, Vector3] = {}
 	for slot: StringName in SLOTS:
 		var path: HitPathData = weapon.slot(slot).path
-		var middle: float = weapon.slot(slot).startup_frames + weapon.slot(slot).active_frames * 0.5
+		var hit: HitData = weapon.slot(slot).hits[0]
+		var middle: float = (hit.first_frame - 1.0 + hit.last_frame) * 0.5
 		at_front[slot] = path.tip_at(middle + 1.0) - path.tip_at(middle - 1.0)
 	assert_lt(at_front[&"l1"].x, -1.0, "right to left")
 	assert_lt(at_front[&"l1"].y, -0.4, "downwards")
@@ -144,3 +244,15 @@ func test_directions_differ() -> void:
 	assert_almost_eq(at_front[&"l4"].x, 0.0, 0.2)
 	assert_gt(at_front[&"bh"].y, 1.0, "rising")
 	assert_lt(at_front[&"al3"].y, -1.0, "slams down")
+	assert_lt(at_front[&"hc"].x, -1.0, "right to left")
+	assert_lt(at_front[&"hc"].y, -1.0, "and far down")
+	var th: ActionData = weapon.slot(&"th")
+	var thrust: Vector3 = th.path.tip_at(th.last_active_frame()) - th.path.tip_at(th.startup_frames)
+	assert_lt(thrust.z, -0.8, "a thrust")
+	assert_almost_eq(thrust.y, 0.0, 0.1)
+	assert_lt(at_front[&"pl"].x, -1.0, "right to left")
+	assert_almost_eq(at_front[&"pl"].y, 0.0, 0.3)
+	assert_gt(at_front[&"wa"].x, 1.0, "left to right")
+	assert_gt(at_front[&"wa"].y, 0.5, "rising")
+	assert_gt(at_front[&"sw"].x, 1.0, "left to right")
+	assert_lt(at_front[&"sw"].y, -0.8, "falling")

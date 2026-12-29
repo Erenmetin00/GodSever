@@ -30,10 +30,13 @@ startup_frames = 11
 active_frames = 4
 recovery_frames = 22
 cancel_frame = 21
-animation = &"gs_l2"
+animation = &"kael_gs_l2"
 motion_keys = PackedVector2Array(0, 0, 8, 0.08, 14, 0.85, 17, 0.9)
 hits = Array[ExtResource("1_sou73")]([SubResource("Resource_lel0o")])
 path = SubResource("Resource_r7bja")
 followups = Dictionary[StringName, StringName]({
 &"light": &"gs_l3"
 })
+pause_followup = &"gs_pl"
+pause_first_frame = 14
+pause_last_frame = 30
