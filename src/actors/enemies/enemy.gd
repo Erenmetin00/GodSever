@@ -167,7 +167,7 @@ func shift(offset: Vector3, frames: float) -> void:
 
 
 func _react(event: HitEvent) -> void:
-	brain.disturbed(context.random if context != null else null)
+	brain.disturbed()
 	var kind: HitData.Reaction = event.result.reaction
 	if kind == HitData.Reaction.LAUNCH:
 		change_state(STATE_LAUNCHED)

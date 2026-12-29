@@ -62,10 +62,24 @@ func test_weights_decide_how_often() -> void:
 	assert_between(cuts, 700, 800)
 
 
-func test_a_hit_starts_a_new_pause() -> void:
+func test_a_hit_gives_a_short_break() -> void:
 	assert_eq(_after_pause(2.0), W.ATTACK)
-	brain.disturbed(random)
-	assert_eq(brain.think(senses, 1.0, random), W.CIRCLE)
+	brain.disturbed()
+	for i: int in floori(config.pause_after_hit_frames):
+		assert_eq(brain.think(senses, 1.0, random), W.CIRCLE)
+	assert_eq(brain.think(senses, 1.0, random), W.ATTACK)
+
+
+## Otherwise a player who never stops attacking is never attacked, and dodge and parry lose their meaning.
+func test_steady_pressure_does_not_silence_it() -> void:
+	senses.distance_m = 2.0
+	brain.think(senses, 1.0, random)
+	var frames: int = 0
+	while brain.think(senses, 1.0, random) != W.ATTACK and frames < 1000:
+		frames += 1
+		if frames % 25 == 0:
+			brain.disturbed()
+	assert_lte(frames, 125)
 
 
 func test_no_target_no_randomness_needed() -> void:

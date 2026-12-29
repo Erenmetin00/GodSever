@@ -7,6 +7,11 @@ const LOOSE_DISTANCE: float = 1.8
 const PRESS_EARLY: int = 5
 
 var table: Dictionary[StringName, Dictionary] = WeaponBible.greatsword()
+## A real swing enters the active frames from the side and crosses a target in the middle up to this much later.
+## The fakes strike at once and are judged exactly, so that a late scanner is still caught.
+var swing_frames: float = 0.0
+## Beyond the dash itself, because a dash passes through enemies. The dash of the fakes is shorter.
+var dash_distance: float = 3.0
 
 
 func light_string() -> Array[String]:
@@ -45,7 +50,7 @@ func play_string(bench: CombatBench) -> void:
 
 ## Neutral heavy, launcher and dash attack.
 func single_attack(slot: StringName) -> Array[String]:
-	var bench: CombatBench = await arena("training_dummy", 3.0 if slot == &"dl" else LOOSE_DISTANCE)
+	var bench: CombatBench = await arena("training_dummy", dash_distance if slot == &"dl" else LOOSE_DISTANCE)
 	if bench == null:
 		return finish()
 	match slot:
@@ -54,6 +59,7 @@ func single_attack(slot: StringName) -> Array[String]:
 		&"bh":
 			bench.source.tap(InputActions.HEAVY, BufferedInput.Direction.BACK)
 		&"dl":
+			bench.source.move_world = Vector3.FORWARD
 			bench.source.tap(InputActions.DASH)
 			bench.step(ticks(5))
 			bench.source.tap(InputActions.LIGHT)
@@ -69,7 +75,7 @@ func _check_hit(bench: CombatBench, hit: Dictionary, slot: StringName) -> void:
 	expect(hit.outcome, O.HIT, "%s: outcome" % slot)
 	expect(hit.damage, table[slot].power, "%s: damage" % slot)
 	expect(hit.stagger, table[slot].stagger, "%s: stagger" % slot)
-	expect(hit.elapsed, table[slot].startup + CombatClock.frames_per_tick(), "%s: played frames at the hit" % slot)
+	expect_soon(hit.elapsed, table[slot].startup + CombatClock.frames_per_tick(), "%s: played frames at the hit" % slot)
 	if slot not in [&"l4", &"dl"]:
 		# Combat Design 6.2. Whether L4 counts as light or heavy is not said there; for the dash attack neither.
 		expect(hit.hitstop, {h = 6.0, bh = 7.0}.get(slot, 3.0), "%s: hitstop" % slot)
@@ -79,6 +85,10 @@ func _check_hit(bench: CombatBench, hit: Dictionary, slot: StringName) -> void:
 			seen += 1
 		expect(seen, ticks(roundi(hit.hitstop)), "%s: frozen ticks of %s" % [slot, actor])
 		expect(bench.frames[actor][hit.tick] > 0.0, true, "%s: %s still moves in the tick of the hit" % [slot, actor])
+
+
+func expect_soon(actual: float, first: float, what: String) -> void:
+	expect(clampf(actual, first, first + swing_frames), actual, "%s, from %s to %s" % [what, first, first + swing_frames])
 
 
 ## Random light, dash and guard presses while both actors are frozen must act on the first legal frame.
@@ -155,7 +165,7 @@ func riposte(slot: StringName) -> Array[String]:
 		if not expect(bench.hits.size(), before + 1, "%s after a parry: contacts" % slot):
 			break
 		var start: Dictionary = bench.starts_of(PLAYER)[-1]
-		expect(bench.hits[-1].local - start.local, float(expected[0]), "%s: frames of startup" % slot)
+		expect_soon(bench.hits[-1].local - start.local, float(expected[0]), "%s: frames of startup" % slot)
 		expect(bench.hits[-1].stagger, table[slot].stagger * expected[1], "%s: stagger" % slot)
 		expect(bench.hits[-1].damage, table[slot].power, "%s: damage" % slot)
 		bench.step(ticks(75))
@@ -188,6 +198,14 @@ func pursuit(press_after_jump: int) -> Array[StringName]:
 	return result
 
 
+## The finisher knocks the dummy down and away; the formula assumes a target that every string reaches.
+func _put_back(bench: CombatBench) -> void:
+	var dummy: CombatActor = bench.director.context.actors[1]
+	if dummy.has_method(&"respawn"):
+		dummy.call(&"respawn", Transform3D(Basis(Vector3.UP, PI), bench.player.global_position + Vector3.FORWARD * LOOSE_DISTANCE))
+		dummy.force_update_transform()
+
+
 ## Damage per second of repeated strings: {own time without hitstop, real time}.
 func string_dps(strings: int) -> Dictionary:
 	var bench: CombatBench = await arena("training_dummy")
@@ -197,6 +215,7 @@ func string_dps(strings: int) -> Dictionary:
 	var from_tick: int = bench.tick
 	for _i: int in strings:
 		bench.starts.clear()
+		_put_back(bench)
 		play_string(bench)
 	var damage: float = 0.0
 	for hit: Dictionary in bench.hits:

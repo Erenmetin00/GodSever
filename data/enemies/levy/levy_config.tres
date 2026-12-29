@@ -37,4 +37,5 @@ back_off_speed = 2.2
 attacks = Array[ExtResource("1_ghi4h")]([SubResource("Resource_3g7pj"), SubResource("Resource_3fial")])
 pause_min_frames = 45.0
 pause_max_frames = 100.0
+pause_after_hit_frames = 20.0
 attack_angle_deg = 15.0

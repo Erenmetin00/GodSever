@@ -28,6 +28,8 @@ enum Selection { WEIGHTED, CYCLE }
 @export var selection: Selection = Selection.WEIGHTED
 @export var pause_min_frames: float
 @export var pause_max_frames: float
+## Least pause left after a hit. A hit never restarts the whole pause.
+@export var pause_after_hit_frames: float
 ## An attack starts only when the target is at most this far off the facing.
 @export var attack_angle_deg: float
 @export_group("Practice")

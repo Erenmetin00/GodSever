@@ -16,6 +16,8 @@ static func create(subject: DefenseComponent, data: DefenseConfig, ticks_per_fra
 	result.config = data
 	result.ticks = ticks_per_frame
 	subject.config = data
+	# Fairness rule 4 protects Kael only, so the component has it switched off by default.
+	subject.has_hit_immunity = true
 	subject.reset()
 	return result
 

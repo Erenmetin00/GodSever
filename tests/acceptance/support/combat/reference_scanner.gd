@@ -28,7 +28,7 @@ func scan(actor: CombatActor, action: ActionData, from_elapsed: float, to_elapse
 			if _done.has(key) or not _touches(action.path, target, first, last, from_elapsed, to_elapsed,
 					from_transform, to_transform):
 				continue
-			events.append(_event(actor, target, action, hit))
+			events.append(_ref_event(actor, target, action, hit))
 			_done[key] = true
 
 
@@ -48,7 +48,7 @@ func _touches(path: HitPathData, target: CombatActor, first: float, last: float,
 	return false
 
 
-func _event(actor: CombatActor, target: CombatActor, action: ActionData, hit: HitData) -> HitEvent:
+func _ref_event(actor: CombatActor, target: CombatActor, action: ActionData, hit: HitData) -> HitEvent:
 	var event := HitEvent.new()
 	event.attacker = actor
 	event.defender = target

@@ -55,11 +55,12 @@ func attack_started(random: RandomNumberGenerator) -> void:
 	_prepare(random)
 
 
-## After a hit the enemy collects itself before it attacks again.
-func disturbed(random: RandomNumberGenerator) -> void:
+## After a hit the enemy collects itself before it attacks again. The pause is not restarted, or a player who
+## never stops attacking would never be attacked.
+func disturbed() -> void:
 	_calm_frames = 0.0
-	if _is_engaged and random != null:
-		_start_pause(random)
+	if _is_engaged:
+		_pause_left = maxf(_pause_left, _config.pause_after_hit_frames)
 
 
 func _wants_home(senses: EnemySenses) -> bool:

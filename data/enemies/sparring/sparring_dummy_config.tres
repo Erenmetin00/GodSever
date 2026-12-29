@@ -46,6 +46,7 @@ attacks = Array[ExtResource("1_s8r15")]([SubResource("Resource_amyh2"), SubResou
 selection = 1
 pause_min_frames = 50.0
 pause_max_frames = 50.0
+pause_after_hit_frames = 20.0
 attack_angle_deg = 10.0
 is_stationary = true
 return_after_frames = 90.0
