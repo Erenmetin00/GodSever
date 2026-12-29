@@ -6,6 +6,8 @@ class_name CameraRig extends Node3D
 const UPDATE_PRIORITY: int = 100
 ## Speed at which the camera gives way to an obstacle that is not in the way yet. Provisional.
 const ANTICIPATION_RATE: float = 20.0
+## Beyond the vertical the picture would flip.
+const MAX_KICKED_PITCH: float = 1.55
 
 @export var config: CameraConfig
 ## Its origin must be at the feet.
@@ -27,6 +29,7 @@ var _feet_height: float = 0.0
 var _framing: LockFraming
 var _framed_target: TargetPoint
 var _collision: CameraCollision
+var _impulse: CameraImpulse
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -41,6 +44,7 @@ func _ready() -> void:
 	var aspect: float = maxf(get_viewport().get_visible_rect().size.aspect(), TargetScoring.REFERENCE_ASPECT)
 	_collision = CameraCollision.new(config,
 			CameraCollision.near_plane_reach(_camera.near, config.max_fov_deg, aspect))
+	_impulse = CameraImpulse.new(config)
 	set_fov(config.fov_deg)
 	if targeting != null and targeting.config == null:
 		targeting.config = config
@@ -62,6 +66,7 @@ func update_rig(delta: float) -> void:
 	_place_pivot(LockFraming.damp(config.height_smoothing_rate, delta))
 	_turn(look, delta)
 	_open_distance = lerpf(_open_distance, _ideal_distance(), LockFraming.damp(config.lock_turn_speed, delta))
+	_impulse.advance(delta)
 	_move_camera(delta)
 
 
@@ -99,7 +104,17 @@ func set_view(yaw: float, pitch: float) -> void:
 ## Vertical field of view, kept within the limits of the config.
 func set_fov(fov_deg: float) -> void:
 	_fov_deg = clampf(fov_deg, config.min_fov_deg, config.max_fov_deg)
-	_camera.fov = _fov_deg
+	_apply_impulse()
+
+
+## Short rotation of the picture only, x = degrees up, y = degrees to the right. Aim and movement keep the calm view.
+func add_kick(kick_deg: Vector2) -> void:
+	_impulse.add_kick(kick_deg)
+
+
+## Takes `share` of the field of view away for `frames`, in real time.
+func add_zoom(share: float, frames: float) -> void:
+	_impulse.add_zoom(share, frames)
 
 
 ## Jumps to the ideal position without smoothing, after teleports.
@@ -107,6 +122,7 @@ func snap() -> void:
 	if not _has_target():
 		return
 	_is_placed = true
+	_impulse.reset()
 	_place_pivot(1.0)
 	var locked: TargetPoint = _locked_target()
 	if locked != null:
@@ -162,6 +178,20 @@ func _apply(distance: float) -> void:
 	_distance = distance
 	global_basis = _view_basis()
 	_camera.transform = Transform3D(Basis.IDENTITY, Vector3.BACK * distance)
+	_apply_impulse()
+
+
+## The camera only turns on the spot: the place was checked with a sphere around the near plane at the widest
+## field of view, so no kick and no zoom can bring geometry into view.
+func _apply_impulse() -> void:
+	_camera.fov = _fov_deg * (1.0 - _impulse.zoom())
+	var kick: Vector2 = _impulse.kick()
+	if kick == Vector2.ZERO:
+		_camera.basis = Basis.IDENTITY
+		return
+	var pitch: float = clampf(_view.y + deg_to_rad(kick.x), -MAX_KICKED_PITCH, MAX_KICKED_PITCH)
+	# Built from yaw and pitch, because turning the camera around its own axes would add roll.
+	_camera.basis = _view_basis().inverse() * Basis.from_euler(Vector3(pitch, _view.x - deg_to_rad(kick.y), 0.0))
 
 
 func _free_distance() -> float:

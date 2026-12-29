@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SoundEvent" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_event.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_gs_swing_heavy_01.wav" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_gs_swing_heavy_02.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_gs_swing_heavy_03.wav" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_gs_swing_heavy_04.wav" id="5"]
+
+[resource]
+script = ExtResource("1")
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+volume_db = -1.0
+pitch_spread = 0.05
+max_voices = 3
+bus = &"SFX"
+lead_frames = 14.2
