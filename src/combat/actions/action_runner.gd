@@ -3,6 +3,8 @@ class_name ActionRunner extends Node
 ##
 ## `elapsed` is the number of authored frames already played; the coming tick plays the frame after them.
 ## An action requested before advance() in a tick is therefore on frame 1 at the end of that tick.
+##
+## A plunge stops before its last hit group until land() reports the ground (plan, I-22).
 
 signal action_started(action: ActionData)
 signal phase_changed(phase: Phase)
@@ -26,6 +28,8 @@ var previous_elapsed: float = 0.0
 
 var _phase: Phase = Phase.NONE
 var _has_connected: bool = false
+var _has_landed: bool = false
+var _is_waiting: bool = false
 
 
 func is_running() -> bool:
@@ -60,6 +64,8 @@ func request(next: ActionData, skip_frames: int = 0, kind: Cancel = Cancel.ATTAC
 	elapsed = clampf(skip_frames, 0.0, next.startup_frames - 1.0)
 	previous_elapsed = elapsed
 	_has_connected = false
+	_has_landed = false
+	_is_waiting = false
 	action_started.emit(action)
 	_set_phase(Phase.STARTUP)
 	return true
@@ -69,9 +75,27 @@ func request(next: ActionData, skip_frames: int = 0, kind: Cancel = Cancel.ATTAC
 func advance(frames: float) -> void:
 	if not is_running():
 		return
-	previous_elapsed = elapsed
-	elapsed = minf(elapsed + frames, action.total_frames())
+	if action.is_plunge:
+		_advance_plunge(frames)
+	else:
+		previous_elapsed = elapsed
+		elapsed = minf(elapsed + frames, action.total_frames())
 	_set_phase(_phase_of(frame()))
+
+
+## A plunge has reached the ground: the next advance() goes on with its last hit group. Others ignore it.
+func land() -> void:
+	_has_landed = is_running()
+
+
+func has_landed() -> bool:
+	return _has_landed
+
+
+## True while a plunge falls longer than its data lasts. The same frames are then swept again and again, so whoever
+## is met on the way down is still hit, once per hit group as always.
+func is_waiting_for_ground() -> bool:
+	return _is_waiting
 
 
 func is_complete() -> bool:
@@ -114,6 +138,27 @@ func can_cancel(kind: Cancel) -> bool:
 		Cancel.ART:
 			return _from_cancel_frame(next) or (action.is_finisher() and _is_commit() and _after_lock(next))
 	return _from_cancel_frame(next)
+
+
+func _advance_plunge(frames: float) -> void:
+	var landing: float = _landing_elapsed()
+	if _has_landed and elapsed >= action.startup_frames - EPSILON:
+		elapsed = maxf(elapsed, landing)
+	var limit: float = float(action.total_frames()) if _has_landed else landing
+	_is_waiting = not _has_landed and elapsed + frames > limit + EPSILON
+	previous_elapsed = elapsed
+	elapsed = minf(elapsed + frames, limit)
+	if _is_waiting:
+		previous_elapsed = maxf(elapsed - frames, 0.0)
+
+
+## Frames played before the last hit group begins. At least one Active frame, so that nothing can cancel the fall.
+func _landing_elapsed() -> float:
+	var first: int = action.last_active_frame()
+	for hit: HitData in action.hits:
+		if hit.group == action.hits[-1].group:
+			first = mini(first, hit.first_frame)
+	return maxf(first - 1.0, action.startup_frames + 1.0)
 
 
 func _can_defend(next: int) -> bool:

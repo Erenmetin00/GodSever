@@ -7,6 +7,7 @@ var dash: DashState
 var attack: AttackState
 var guard: GuardState
 var reaction: ReactionState
+var sever: SeverState
 
 var _player: Player
 var _by_id: Dictionary[StringName, PlayerState] = {}
@@ -19,9 +20,10 @@ func _init(player: Player) -> void:
 	attack = AttackState.new(player)
 	guard = GuardState.new(player)
 	reaction = ReactionState.new(player)
+	sever = SeverState.new(player)
 	var grounded := GroundedState.new(player)
 	for state: PlayerState in [
-		grounded, airborne, dash, attack, guard, reaction, DeadState.new(player),
+		grounded, airborne, dash, attack, guard, reaction, sever, ChargeState.new(player), DeadState.new(player),
 	] as Array[PlayerState]:
 		_by_id[state.id()] = state
 	current = grounded

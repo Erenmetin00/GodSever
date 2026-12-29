@@ -54,8 +54,9 @@ func _step(source: IntentSource, tick: int) -> String:
 	var intent: PlayerIntent = source.sample()
 	var parts: Array = [
 		var_to_bytes(intent.move).hex_encode(), InputRecorder.encode_float(intent.view_yaw),
+		InputRecorder.encode_float(intent.screen_yaw),
 		intent.dash_held, intent.jump_held, source.buffer.held_actions(),
-		var_to_bytes(intent.lock_direction).hex_encode(),
+		var_to_bytes(intent.lock_direction).hex_encode(), var_to_bytes(intent.aim_direction).hex_encode(),
 	]
 	for entry: BufferedInput in source.buffer.entries():
 		parts.append([entry.action, entry.direction, entry.held, InputRecorder.encode_float(entry.age_frames),
@@ -72,8 +73,11 @@ func _record(recorder: InputRecorder) -> Array[String]:
 	add_child_autofree(source)
 	source.buffer.extra_window_frames = 2.0
 	source.view_yaw_provider = func() -> float: return random.randf_range(-PI, PI)
+	source.screen_yaw_provider = func() -> float: return random.randf_range(-PI, PI)
 	source.reference_direction_provider = func() -> Vector3: return Vector3.FORWARD
 	source.lock_direction_provider = func() -> Vector3:
+		return Vector3.ZERO if random.randf() < 0.3 else Vector3(random.randfn(), random.randfn(), random.randfn())
+	source.aim_direction_provider = func(_move: Vector3) -> Vector3:
 		return Vector3.ZERO if random.randf() < 0.3 else Vector3(random.randfn(), random.randfn(), random.randfn())
 	recorder.attach(source)
 	# _step() returns the state only, so the recorder gets the intent from a wrapper.
@@ -156,20 +160,38 @@ func test_damaged_recordings_are_refused() -> void:
 	add_child_autofree(replay)
 	assert_true(replay.load_recording(good))
 	for lock: Array in [[], [1, 0, 0]] as Array[Array]:
-		var tick: Array = [0, 0, "0000000000000000", 0, [["p", "jump", 0]], lock]
+		var tick: Array = [0, 0, "0000000000000000", 0, [["p", "jump", 0]], lock, lock, "0000000000000000"]
 		assert_true(replay.load_recording(good.merged({"ticks": [tick]}, true)), "the base of the damaged ones is good")
 	for change: Dictionary in [
 		{"version": 1}, {"version": InputRecorder.VERSION + 1}, {"ticks": 3}, {"ticks": [[0, 0]]},
-		{"ticks": [[0, 0, "xyz", 0, [], []]]}, {"ticks_per_second": "fast"},
-		{"ticks": [[0, 0, "0000000000000000", 0, [["q", "jump"]], []]]},
+		{"ticks": [[0, 0, "xyz", 0, [], [], [], "0000000000000000"]]}, {"ticks_per_second": "fast"},
+		{"ticks": [[0, 0, "0000000000000000", 0, [["q", "jump"]], [], [], "0000000000000000"]]},
 		{"ticks": [[0, 0, "0000000000000000", 0, []]]},
-		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0]]]},
-		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0, "x"]]]},
-		{"ticks": [[0, 0, "0000000000000000", 0, [], 0]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [], [], "yaw"]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], []]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [], [1, 0], "0000000000000000"]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0], [], "0000000000000000"]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0, "x"], [], "0000000000000000"]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], 0, [], "0000000000000000"]]},
 	] as Array[Dictionary]:
 		assert_false(replay.load_recording(good.merged(change, true)), str(change))
 	assert_false(replay.load_recording({}))
 	assert_eq(InputRecorder.load_file("user://no_such_file.json"), {})
+
+
+func test_recordings_from_before_the_soft_target_still_load() -> void:
+	var replay := ReplayIntentSource.new()
+	add_child_autofree(replay)
+	var tick: Array = [0.5, 0, "0000000000000000", 1, [["p", "jump", 0]], [1, 0, 0]]
+	assert_true(replay.load_recording({"version": 2, "ticks_per_second": 60, "extra_window_frames": 0, "ticks": [tick]}))
+	var intent: PlayerIntent = replay.sample()
+	assert_eq(intent.move, Vector2(0.5, 0.0))
+	assert_eq(intent.lock_direction, Vector3.RIGHT)
+	assert_eq(intent.aim_direction, Vector3.ZERO)
+	assert_eq(intent.picture_yaw(), intent.view_yaw)
+	assert_true(replay.buffer.has(A.JUMP))
+	tick.append([])
+	assert_false(replay.load_recording({"version": 2, "ticks_per_second": 60, "extra_window_frames": 0, "ticks": [tick]}))
 
 
 func test_other_tick_rate_is_refused() -> void:

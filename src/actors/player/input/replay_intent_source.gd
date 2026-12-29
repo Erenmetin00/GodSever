@@ -5,6 +5,8 @@ class_name ReplayIntentSource extends IntentSource
 signal finished
 
 const HEX_FLOAT_LENGTH: int = 16
+## Recording version -> fields per tick. Version 2 knows neither soft target nor screen yaw.
+const TICK_SIZES: Dictionary[int, int] = {2: 6, InputRecorder.VERSION: 8}
 
 var _ticks: Array = []
 var _index: int = 0
@@ -51,9 +53,10 @@ func sample() -> PlayerIntent:
 	var flags: int = int(tick[3])
 	intent.dash_held = flags & InputRecorder.FLAG_DASH_HELD != 0
 	intent.jump_held = flags & InputRecorder.FLAG_JUMP_HELD != 0
-	var lock: Array = tick[5]
-	if not lock.is_empty():
-		intent.lock_direction = Vector3(lock[0], lock[1], lock[2])
+	intent.lock_direction = _direction_of(tick[5])
+	if tick.size() > 6:
+		intent.aim_direction = _direction_of(tick[6])
+		intent.screen_yaw = InputRecorder.decode_float(tick[7])
 	for operation: Array in tick[4]:
 		_apply(operation)
 	if is_finished():
@@ -71,6 +74,10 @@ func _apply(operation: Array) -> void:
 			buffer.release(StringName(operation[1]))
 
 
+static func _direction_of(stored: Array) -> Vector3:
+	return Vector3.ZERO if stored.is_empty() else Vector3(stored[0], stored[1], stored[2])
+
+
 static func _is_number(value: Variant) -> bool:
 	return value is float or value is int
 
@@ -79,21 +86,23 @@ static func _is_valid(data: Dictionary) -> bool:
 	for key: String in ["version", "ticks_per_second", "extra_window_frames"] as Array[String]:
 		if not _is_number(data.get(key)):
 			return false
-	if int(data["version"]) != InputRecorder.VERSION or not data.get("ticks") is Array:
+	if not TICK_SIZES.has(int(data["version"])) or not data.get("ticks") is Array:
 		return false
-	return data["ticks"].all(_is_valid_tick)
+	return data["ticks"].all(_is_valid_tick.bind(TICK_SIZES[int(data["version"])]))
 
 
-static func _is_valid_tick(tick: Variant) -> bool:
-	if not tick is Array or tick.size() != 6 or not tick[4] is Array or not _is_valid_lock(tick[5]):
+static func _is_valid_tick(tick: Variant, size: int) -> bool:
+	if not tick is Array or tick.size() != size or not tick[4] is Array:
+		return false
+	if not tick.slice(5, 7).all(_is_valid_direction) or (size > 7 and not _is_hex_float(tick[7])):
 		return false
 	if not (_is_number(tick[0]) and _is_number(tick[1]) and _is_hex_float(tick[2]) and _is_number(tick[3])):
 		return false
 	return tick[4].all(_is_valid_operation)
 
 
-static func _is_valid_lock(lock: Variant) -> bool:
-	return lock is Array and lock.size() in [0, 3] and lock.all(_is_number)
+static func _is_valid_direction(stored: Variant) -> bool:
+	return stored is Array and stored.size() in [0, 3] and stored.all(_is_number)
 
 
 static func _is_valid_operation(operation: Variant) -> bool:

@@ -56,8 +56,9 @@ func test_landing_gives_the_string_back() -> void:
 		assert_eq(player.current_state(), Player.STATE_GROUNDED)
 
 
-func test_heavy_in_the_air_blocks_nothing_and_survives_a_landing() -> void:
+func test_an_impossible_heavy_in_the_air_blocks_nothing_and_survives_a_landing() -> void:
 	await setup_combat()
+	weapon.actions.erase(&"ah")
 	await _jump()
 	await press_and_step(InputActions.HEAVY)
 	assert_eq(player.current_state(), Player.STATE_AIRBORNE)
