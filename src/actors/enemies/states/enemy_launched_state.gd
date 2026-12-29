@@ -3,6 +3,8 @@ class_name EnemyLaunchedState extends EnemyState
 
 var _hold_left: float = 0.0
 var _hold_offset: Vector3
+## Juggled enough: only the ground ends this fall.
+var _is_dropping: bool = false
 
 
 func id() -> StringName:
@@ -11,6 +13,7 @@ func id() -> StringName:
 
 func enter() -> void:
 	_hold_left = 0.0
+	_is_dropping = false
 
 
 func is_finished() -> bool:
@@ -37,6 +40,15 @@ func throw_up(height_m: float, push: Vector3) -> void:
 func hold(push: Vector3) -> void:
 	_hold_left = enemy.config.air_hold_frames
 	_hold_offset = push + Vector3.UP * enemy.config.air_pop_m
+	enemy.motor.stop()
+
+
+## Falls from here on, whatever hits it.
+func drop() -> void:
+	if _is_dropping:
+		return
+	_is_dropping = true
+	_hold_left = 0.0
 	enemy.motor.stop()
 
 

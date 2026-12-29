@@ -166,3 +166,52 @@ func test_locked_boss_at_every_point() -> void:
 			boss.free()
 	gut.p("locked positions checked: %d" % checked)
 	assert_eq(violations.size(), 0, "\n".join(violations.slice(0, 20)))
+
+
+## Locked target beside every point, near enough for the full turn around Kael, on both sides.
+func test_shoulder_at_every_point() -> void:
+	var violations: Array[String] = []
+	for point: Marker3D in course.points():
+		target.global_position = point.global_position
+		for degrees: int in range(0, 360, 45):
+			for side: float in [-0.2, 0.2]:
+				var foe := TargetPoint.new()
+				add_child(foe)
+				foe.global_position = point.global_position + Vector3(0.0, 1.2, -1.5).rotated(Vector3.UP, deg_to_rad(degrees))
+				rig.set_view(deg_to_rad(degrees) + side, -0.2)
+				rig.snap()
+				service.toggle_lock(point.global_position, rig.view_origin(), rig.view_forward())
+				for frame: int in 45:
+					rig.update_rig(DELTA)
+					_check(point.global_position + Vector3.UP * 1.5, "%s shoulder %d" % [point.name, degrees], violations)
+				foe.free()
+				rig.update_rig(DELTA)
+	gut.p("shoulder positions checked: %d" % checked)
+	assert_eq(violations.size(), 0, "\n".join(violations.slice(0, 20)))
+
+
+## The shot leaves the pivot, so the view has to be free from the place it looks at.
+func test_framed_shot_at_every_point() -> void:
+	var violations: Array[String] = []
+	var shots: int = 0
+	for point: Marker3D in course.points():
+		target.global_position = point.global_position
+		for degrees: int in range(0, 360, 45):
+			var victim := Node3D.new()
+			victim.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(victim)
+			victim.global_position = point.global_position + Vector3(0.0, 0.0, -2.0).rotated(Vector3.UP, deg_to_rad(degrees))
+			rig.set_view(deg_to_rad(degrees), -0.2)
+			rig.snap()
+			rig.shot.start(target, victim)
+			for frame: int in 70:
+				if frame == 40:
+					rig.shot.stop()
+				rig.update_rig(DELTA)
+				_check(rig.pivot_position(), "%s shot %d frame %d" % [point.name, degrees, frame], violations)
+				if frame == 0:
+					shots += int(rig.shot.is_running())
+			victim.free()
+	gut.p("framed positions checked: %d, places with room for a shot: %d of 160" % [checked, shots])
+	assert_gt(shots, 80, "most places have room")
+	assert_eq(violations.size(), 0, "\n".join(violations.slice(0, 20)))

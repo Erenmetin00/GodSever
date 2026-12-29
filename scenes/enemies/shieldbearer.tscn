@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_base.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/shieldbearer/shieldbearer_config.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/shieldbearer/shieldbearer_movement.tres" id="3"]
+[ext_resource type="Script" path="res://src/combat/defence/poise_component.gd" id="4"]
+[ext_resource type="Script" path="res://src/combat/defence/guard_value_component.gd" id="5"]
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_shield_visual.gd" id="6"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.45
+height = 1.75
+
+[sub_resource type="CapsuleShape3D" id="hurt_shape"]
+radius = 0.5
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+radius = 0.45
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="shield_material"]
+albedo_color = Color(0.5, 0.47, 0.4, 1)
+metallic = 0.4
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="shield_mesh"]
+material = SubResource("shield_material")
+size = Vector3(0.95, 1.4, 0.08)
+
+[sub_resource type="BoxMesh" id="shoulder_mesh"]
+size = Vector3(1.15, 0.28, 0.5)
+
+[sub_resource type="BoxMesh" id="head_mesh"]
+material = SubResource("shield_material")
+size = Vector3(0.26, 0.26, 0.2)
+
+[node name="Shieldbearer" instance=ExtResource("1")]
+config = ExtResource("2")
+movement = ExtResource("3")
+body_radius_m = 0.45
+
+[node name="PoiseComponent" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="GuardValueComponent" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="Collision" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("shape")
+
+[node name="Shape" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("hurt_shape")
+
+[node name="Visual" parent="."]
+body_color = Color(0.3, 0.33, 0.36, 1)
+weapon_length_m = 1.1
+rest_grip = Vector3(0.45, 1.05, -0.15)
+rest_direction = Vector3(0.1, 0.85, -0.5)
+
+[node name="Capsule" parent="Visual/Body/Lean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Shoulders" type="MeshInstance3D" parent="Visual/Body/Lean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("shoulder_mesh")
+
+[node name="Shield" type="Node3D" parent="Visual/Body"]
+script = ExtResource("6")
+raised = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.85, -0.62)
+lowered = Transform3D(0.1736482, 0, 0.9848078, 0, 1, 0, -0.9848078, 0, 0.1736482, -0.72, 0.85, -0.05)
+broken = Transform3D(0.1736482, 0.7544065, 0.6330222, 0, 0.6427876, -0.7660444, -0.9848078, 0.1330222, 0.1116189, -0.72, 0.5, 0.25)
+
+[node name="Plate" type="MeshInstance3D" parent="Visual/Body/Shield"]
+mesh = SubResource("shield_mesh")
+
+[node name="Head" type="MeshInstance3D" parent="Visual/Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.9)
+mesh = SubResource("head_mesh")
+
+[node name="HealthBar" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)

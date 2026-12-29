@@ -7,11 +7,6 @@ const BLOCKER_MASK: int = 1 << 4
 ## Distance kept from every contact, larger than the precision of the engine's sweep.
 const MARGIN_M: float = 0.01
 const PUSH_ATTEMPTS: int = 8
-## Share of the pivot height where the sweep upwards to the pivot starts: about the hips.
-const BODY_SHARE: float = 0.5
-## Directions beside the view (degrees) that announce an obstacle before it is in the way. Provisional.
-const FEELER_ANGLES_DEG: Array[float] = [-20.0, -10.0, 10.0, 20.0]
-const FEELER_REACH_DEG: float = 30.0
 
 var _config: CameraConfig
 var _shape := SphereShape3D.new()
@@ -41,18 +36,27 @@ static func near_plane_reach(near: float, fov_deg: float, aspect: float) -> floa
 
 ## Free point as close as possible to pivot_height_m above the feet.
 func solve_pivot(space: PhysicsDirectSpaceState3D, feet: Vector3) -> Vector3:
-	var start: Vector3 = feet + Vector3.UP * _config.pivot_height_m * BODY_SHARE
+	var start: Vector3 = feet + Vector3.UP * _config.pivot_height_m * _config.pivot_start_share
 	for radius: float in [_full_radius, _tight_radius]:
 		var body: Vector3 = _push_out(space, start, radius)
 		if not body.is_finite():
 			continue
 		_pivot_radius = radius
-		var rise: float = _config.pivot_height_m * (1.0 - BODY_SHARE)
+		var rise: float = _config.pivot_height_m * (1.0 - _config.pivot_start_share)
 		_last_pivot = body + Vector3.UP * _sweep(space, body, Vector3.UP, rise, radius)
 		_has_last_pivot = true
 		return _last_pivot
 	# The target is stuck inside geometry. The last good place is better than a view into a wall.
 	return _last_pivot if _has_last_pivot else feet + Vector3.UP * _config.pivot_height_m
+
+
+## Point at `share` of the way from `pivot` to `goal`, or in front of the first obstacle on it.
+func slide(space: PhysicsDirectSpaceState3D, pivot: Vector3, goal: Vector3, share: float) -> Vector3:
+	var way: Vector3 = goal - pivot
+	var length: float = way.length()
+	if length < MARGIN_M:
+		return pivot
+	return pivot + way / length * minf(_sweep(space, pivot, way / length, length, _pivot_radius), length * share)
 
 
 ## Largest distance up to `wanted` at which the camera is free and sees the pivot.
@@ -71,9 +75,9 @@ func free_distance(space: PhysicsDirectSpaceState3D, pivot: Vector3, direction: 
 ## camera glide in front of a pillar instead of jumping. Only a wish: free_distance stays the limit.
 func anticipated_distance(space: PhysicsDirectSpaceState3D, pivot: Vector3, direction: Vector3, free: float) -> float:
 	var result: float = free
-	for angle: float in FEELER_ANGLES_DEG:
+	for angle: float in _config.feeler_angles_deg:
 		var beside: float = free_distance(space, pivot, direction.rotated(Vector3.UP, deg_to_rad(angle)), free)
-		result = minf(result, lerpf(beside, free, absf(angle) / FEELER_REACH_DEG))
+		result = minf(result, lerpf(beside, free, absf(angle) / _config.feeler_reach_deg))
 	return result
 
 

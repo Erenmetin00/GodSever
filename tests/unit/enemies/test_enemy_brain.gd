@@ -85,3 +85,30 @@ func test_steady_pressure_does_not_silence_it() -> void:
 func test_no_target_no_randomness_needed() -> void:
 	senses.has_target = false
 	assert_eq(brain.think(senses, 1.0, null), W.HOLD)
+
+
+func test_without_a_turn_it_circles_and_changes_direction() -> void:
+	assert_eq(_after_pause(2.0), W.ATTACK)
+	senses.may_attack = false
+	senses.has_turn = false
+	var sides: Array[float] = []
+	for i: int in 1000:
+		assert_eq(brain.think(senses, 1.0, random), W.CIRCLE)
+		if brain.circle_side not in sides:
+			sides.append(brain.circle_side)
+	assert_eq(sides.size(), 2)
+	senses.distance_m = config.preferred_distance_m + config.distance_band_m + 0.1
+	assert_eq(brain.think(senses, 1.0, random), W.APPROACH, "but does not fall back")
+	senses.distance_m = 2.0
+	senses.may_attack = true
+	assert_eq(brain.think(senses, 1.0, random), W.ATTACK, "in reach it takes any free token")
+
+
+func test_off_the_screen_it_walks_towards_the_view() -> void:
+	assert_eq(_after_pause(2.0), W.ATTACK)
+	senses.may_attack = false
+	senses.has_turn = false
+	for side: float in [1.0, -1.0]:
+		senses.side_to_view = side
+		assert_eq(brain.think(senses, 1.0, random), W.CIRCLE)
+		assert_eq(brain.circle_side, side)

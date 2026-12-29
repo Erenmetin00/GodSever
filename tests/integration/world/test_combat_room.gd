@@ -35,7 +35,7 @@ func _place_before(enemy: Enemy, distance_m: float) -> void:
 
 func test_everyone_fights_in_the_same_arena() -> void:
 	assert_eq(room.director.context.actors.size(), 4, "Kael, two dummies and a Levy")
-	assert_eq(room.player.weapon.actions.size(), 10)
+	assert_eq(room.player.weapon.actions.size(), 16)
 
 
 func test_a_mouse_click_hits_the_training_dummy() -> void:

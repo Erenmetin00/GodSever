@@ -9,12 +9,20 @@ class_name EnemyVisual extends Node3D
 @export var rest_grip: Vector3 = Vector3(0.35, 1.0, -0.25)
 @export var rest_direction: Vector3 = Vector3(0.1, 0.6, -0.8)
 @export var lying_height_m: float = 0.35
+## On its knees while it is executed.
+@export var severed_tilt: float = -0.35
+@export var severed_sink_m: float = 0.4
 ## Share of the way to the wanted pose per second is 1 - exp(-rate).
 @export var pose_rate: float = 18.0
+## The body turns towards this colour while it is juggled, up to juggled_blend.
+@export var juggled_color: Color = Color(0.05, 0.03, 0.07)
+@export var juggled_blend: float = 0.85
 
 var _enemy: Enemy
 var _grip: Vector3
 var _direction: Vector3
+var _material := StandardMaterial3D.new()
+var _shown_juggle: float = 0.0
 
 @onready var _body: Node3D = $Body
 @onready var _weapon: Node3D = $Weapon
@@ -28,9 +36,10 @@ func _ready() -> void:
 	# Posed every rendered frame; the engine must not smooth it a second time.
 	_weapon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var material := StandardMaterial3D.new()
-	material.albedo_color = body_color
-	($Body/Lean/Capsule as MeshInstance3D).material_override = material
+	_material.albedo_color = body_color
+	for mesh: MeshInstance3D in $Body/Lean.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh.surface_get_material(0) == null:
+			mesh.material_override = _material
 
 
 func _process(delta: float) -> void:
@@ -39,6 +48,14 @@ func _process(delta: float) -> void:
 	var blend: float = 1.0 - exp(-pose_rate * delta)
 	_pose_body(blend)
 	_pose_weapon(blend)
+	_show_juggle_weight()
+
+
+func _show_juggle_weight() -> void:
+	var share: float = _enemy.juggle_share()
+	if share != _shown_juggle:
+		_shown_juggle = share
+		_material.albedo_color = body_color.lerp(juggled_color, share * juggled_blend)
 
 
 func _pose_weapon(blend: float) -> void:
@@ -74,6 +91,9 @@ func _pose_body(blend: float) -> void:
 		Enemy.STATE_KNOCKDOWN, Enemy.STATE_DEAD:
 			tilt = PI * 0.5
 			height = lying_height_m
+		Enemy.STATE_SEVERED:
+			tilt = severed_tilt
+			height = -severed_sink_m
 	# Leaning back is a turn around +X, because the front is -Z.
 	_body.rotation.x = lerp_angle(_body.rotation.x, tilt, blend)
 	_body.position.y = lerpf(_body.position.y, height, blend)

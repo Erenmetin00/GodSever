@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_base.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/lancer/lancer_config.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/lancer/lancer_movement.tres" id="3"]
+[ext_resource type="Script" path="res://src/combat/defence/poise_component.gd" id="4"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.3
+height = 1.95
+
+[sub_resource type="CapsuleShape3D" id="hurt_shape"]
+radius = 0.36
+height = 2.0
+
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+radius = 0.3
+height = 1.95
+
+[sub_resource type="CylinderMesh" id="crest_mesh"]
+top_radius = 0.0
+bottom_radius = 0.16
+height = 0.5
+
+[sub_resource type="BoxMesh" id="cloak_mesh"]
+size = Vector3(0.5, 1.2, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="pennon_material"]
+albedo_color = Color(0.45, 0.36, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="pennon_mesh"]
+material = SubResource("pennon_material")
+size = Vector3(0.03, 0.3, 0.16)
+
+[node name="Lancer" instance=ExtResource("1")]
+config = ExtResource("2")
+movement = ExtResource("3")
+body_radius_m = 0.3
+
+[node name="PoiseComponent" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="Collision" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
+shape = SubResource("shape")
+
+[node name="Shape" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("hurt_shape")
+
+[node name="Visual" parent="."]
+body_color = Color(0.5, 0.42, 0.3, 1)
+weapon_length_m = 2.8
+rest_grip = Vector3(0.35, 1.0, -0.1)
+rest_direction = Vector3(0.05, 0.95, -0.3)
+
+[node name="Capsule" parent="Visual/Body/Lean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Crest" type="MeshInstance3D" parent="Visual/Body/Lean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0.05)
+mesh = SubResource("crest_mesh")
+
+[node name="Cloak" type="MeshInstance3D" parent="Visual/Body/Lean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0.36)
+mesh = SubResource("cloak_mesh")
+
+[node name="Pennon" type="MeshInstance3D" parent="Visual/Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -0.78)
+mesh = SubResource("pennon_mesh")
+
+[node name="HealthBar" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
