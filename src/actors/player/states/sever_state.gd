@@ -133,8 +133,7 @@ func _has_victim() -> bool:
 
 
 func _is_held() -> bool:
-	# By name until CombatActor declares it.
-	return is_instance_valid(_victim) and _victim.is_inside_tree() and _victim.call(&"is_severed_by", player)
+	return is_instance_valid(_victim) and _victim.is_inside_tree() and _victim.is_severed_by(player)
 
 
 func _complete() -> void:
