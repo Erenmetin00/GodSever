@@ -19,7 +19,8 @@ const TICK_LIMIT_120_HZ_MS: float = 2.75
 const TICK_LIMITS: Dictionary[int, float] = {60: TICK_LIMIT_MS, 120: TICK_LIMIT_120_HZ_MS}
 
 ## Callables that create the parts. Tests put fakes here.
-var make_director: Callable = CombatDirector.new
+## A method, because exported builds cannot resolve `CombatDirector.new` as a value.
+var make_director: Callable = _new_director
 var make_player: Callable = _load_actor.bind(PLAYER)
 var make_enemy: Callable = _load_actor.bind(LEVY)
 var allows_room: bool = true
@@ -158,6 +159,8 @@ func _use_own_arena() -> void:
 func _start_fight() -> void:
 	# Timed here instead.
 	director.set_physics_process(false)
+	# Otherwise every run would be a different fight.
+	director.context.random.seed = 1
 	director.context.hit_resolved.connect(func(_event: HitEvent) -> void: _contacts += 1)
 	var source := CrowdPlayerSource.new()
 	source.player = player
@@ -183,6 +186,10 @@ func _spawn() -> void:
 		_kills += 1
 		_respawns.append(_tick + RESPAWN_TICKS)
 		get_tree().create_timer(CombatClock.frames_to_seconds(RESPAWN_TICKS)).timeout.connect(enemy.queue_free))
+
+
+func _new_director() -> CombatDirector:
+	return CombatDirector.new()
 
 
 func _load_actor(path: String) -> CombatActor:

@@ -18,6 +18,9 @@ const COMPILATION_SOURCES: Dictionary[String, RenderingServer.RenderingInfo] = {
 	"specialization": RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION,
 }
 
+## How many PARTS must report. A part whose script failed to load would otherwise be missing without a word.
+@export var expected_parts: int = 0
+
 var _args: BenchArgs
 var _warmup_usec: int
 var _duration_usec: int
@@ -109,6 +112,10 @@ func _finish() -> void:
 
 
 func _add_parts(report: Dictionary) -> void:
+	var found: int = get_tree().get_nodes_in_group(PARTS).size()
+	if found < expected_parts:
+		(report.not_valid_for_acceptance_because as Array[String]).append(
+				"%d of %d measuring parts are missing" % [expected_parts - found, expected_parts])
 	for part: Node in get_tree().get_nodes_in_group(PARTS):
 		report[part.call(&"bench_name")] = part.call(&"bench_report")
 		var objections: Array[String] = part.call(&"bench_objections")

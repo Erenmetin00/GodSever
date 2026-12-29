@@ -37,6 +37,7 @@ size = Vector3(40, 6, 1)
 
 [node name="PerfRunner" type="Node" parent="."]
 script = ExtResource("1")
+expected_parts = 1
 
 [node name="CrowdFight" type="Node3D" parent="."]
 script = ExtResource("2")
