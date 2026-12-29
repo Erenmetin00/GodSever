@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ActionData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/hits/hit_data.gd" id="1_war5u"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_aerial.tres" id="2_g5xhr"]
+[ext_resource type="Script" path="res://src/combat/hits/hit_path_data.gd" id="3_tf6aq"]
+[ext_resource type="Script" path="res://src/combat/actions/action_data.gd" id="4_cvnay"]
+
+[sub_resource type="Resource" id="Resource_76x1s"]
+script = ExtResource("1_war5u")
+first_frame = 10
+last_frame = 13
+power = 34.0
+stagger = 6.0
+knockback_m = 0.2
+feedback = ExtResource("2_g5xhr")
+
+[sub_resource type="Resource" id="Resource_ohl5h"]
+script = ExtResource("3_tf6aq")
+frames = PackedFloat32Array(0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 27, 29, 31)
+grips = PackedVector3Array(0.28, 0.95, -0.35, 0.35, 1.1413, -0.1886, 0.42, 1.35, 0, 0.4148, 1.3656, 0.025, 0.4052, 1.3761, 0.0431, 0.4, 1.38, 0.05, 0.4, 1.3538, -0.0971, 0.4, 1.3, -0.35, 0.2929, 1.218, -0.6279, 0.1, 1.12, -0.8, -0.1229, 1.0228, -0.6385, -0.3, 0.95, -0.4, -0.37, 0.9153, -0.2414, -0.4, 0.9, -0.15, -0.4, 0.9, -0.1335, -0.4, 0.9, -0.1234, -0.4, 0.9, -0.12, -0.4, 0.9, -0.12, -0.3855, 0.9037, -0.1444, -0.3471, 0.913, -0.2056, -0.2275, 0.937, -0.3644, -0.1, 0.95, -0.45, 0.0482, 0.95, -0.4241, 0.2063, 0.95, -0.3759, 0.28, 0.95, -0.35)
+directions = PackedVector3Array(0.4082, -0.2588, -0.8754, 0.8912, 0.1106, -0.44, 0.8236, 0.5, 0.2676, 0.7798, 0.5308, 0.332, 0.7456, 0.5516, 0.374, 0.732, 0.5592, 0.3892, 0.855, 0.4857, 0.182, 0.8937, 0.342, -0.2904, 0.6077, 0.1812, -0.7732, 0, 0, -1, -0.6433, -0.192, -0.7412, -0.9077, -0.342, -0.2432, -0.9004, -0.4247, 0.095, -0.8397, -0.4695, 0.2728, -0.8093, -0.4856, 0.3306, -0.7869, -0.4962, 0.3669, -0.7784, -0.5, 0.3796, -0.7784, -0.5, 0.3796, -0.8042, -0.4936, 0.331, -0.8571, -0.4768, 0.195, -0.8693, -0.4255, -0.2517, -0.6556, -0.3746, -0.6556, -0.267, -0.3269, -0.9066, 0.2008, -0.28, -0.9388, 0.4082, -0.2588, -0.8754)
+length_m = 2.4
+radius_m = 0.14
+handle_m = 0.2
+
+[resource]
+script = ExtResource("4_cvnay")
+id = &"gs_al1"
+startup_frames = 9
+active_frames = 4
+recovery_frames = 18
+cancel_frame = 18
+animation = &"gs_al1"
+motion_keys = PackedVector2Array(0, 0, 6, 0.05, 12, 0.45, 14, 0.5)
+hits = Array[ExtResource("1_war5u")]([SubResource("Resource_76x1s")])
+path = SubResource("Resource_ohl5h")
+followups = Dictionary[StringName, StringName]({
+&"light": &"gs_al2"
+})
+is_air = true
+air_hold_frames = 10

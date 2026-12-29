@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ActionData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/hits/hit_data.gd" id="1_c5k20"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_finisher.tres" id="2_68i72"]
+[ext_resource type="Script" path="res://src/combat/hits/hit_path_data.gd" id="3_a0nmg"]
+[ext_resource type="Script" path="res://src/combat/actions/action_data.gd" id="4_li8i2"]
+
+[sub_resource type="Resource" id="Resource_caw8m"]
+script = ExtResource("1_c5k20")
+first_frame = 13
+last_frame = 17
+power = 60.0
+stagger = 12.0
+flags = 8
+reaction = 3
+hitstop_frames = 6
+knockback_m = 0.5
+feedback = ExtResource("2_68i72")
+
+[sub_resource type="Resource" id="Resource_gf7hq"]
+script = ExtResource("3_a0nmg")
+frames = PackedFloat32Array(0, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 31, 33, 35, 37, 39, 41)
+grips = PackedVector3Array(0.4, 1.42, -0.12, 0.2998, 1.524, -0.0838, 0.1384, 1.6995, -0.012, 0.0898, 1.7742, 0.0511, 0.0827, 1.7927, 0.0817, 0.08, 1.8, 0.1, 0.08, 1.8, 0.107, 0.08, 1.8, 0.11, 0.08, 1.7856, -0.0017, 0.08, 1.75, -0.2, 0.0732, 1.6093, -0.4325, 0.0576, 1.3635, -0.6829, 0.04, 1.15, -0.8, 0.0159, 0.9975, -0.7167, 0, 0.9, -0.6, 0, 0.8646, -0.5333, 0, 0.85, -0.5, 0, 0.85, -0.5, 0, 0.85, -0.5, 0, 0.85, -0.5, 0, 0.85, -0.5, 0, 0.85, -0.5, 0, 0.85, -0.5, 0.0036, 0.8513, -0.4981, 0.0291, 0.8604, -0.4844, 0.0726, 0.8759, -0.4611, 0.126, 0.895, -0.4325, 0.1814, 0.9148, -0.4028, 0.2309, 0.9325, -0.3763, 0.2664, 0.9451, -0.3573, 0.28, 0.95, -0.35)
+directions = PackedVector3Array(0.6346, 0.7193, 0.2825, 0.5293, 0.7091, 0.4659, 0.2371, 0.6842, 0.6897, 0.0696, 0.644, 0.7619, 0.0207, 0.6106, 0.7917, 0, 0.5878, 0.809, 0, 0.578, 0.8161, 0, 0.5736, 0.8192, 0, 0.753, 0.658, 0, 0.9659, 0.2588, 0, 0.9665, -0.2565, 0, 0.6354, -0.7722, 0, 0.0872, -0.9962, 0, -0.503, -0.8643, 0, -0.8192, -0.5736, 0, -0.9001, -0.4357, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0, -0.9272, -0.3746, 0.0021, -0.9227, -0.3855, 0.021, -0.8869, -0.4615, 0.0659, -0.8117, -0.5804, 0.14, -0.6965, -0.7038, 0.2322, -0.5542, -0.7993, 0.3209, -0.4115, -0.8531, 0.3845, -0.302, -0.8723, 0.4082, -0.2588, -0.8754)
+length_m = 2.4
+radius_m = 0.14
+handle_m = 0.2
+
+[resource]
+script = ExtResource("4_li8i2")
+id = &"gs_al3"
+startup_frames = 12
+active_frames = 5
+recovery_frames = 24
+commitment = 1
+animation = &"gs_al3"
+motion_keys = PackedVector2Array(0, 0, 9, 0.05, 15, 0.4, 17, 0.4)
+hits = Array[ExtResource("1_c5k20")]([SubResource("Resource_caw8m")])
+path = SubResource("Resource_gf7hq")
+is_air = true
+air_hold_frames = 10
