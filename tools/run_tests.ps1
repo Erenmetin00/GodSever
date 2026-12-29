@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Runs the linter and all automated tests. Exit code 0 only if everything really ran and passed.
+Runs the linters and all automated tests. Exit code 0 only if everything really ran and passed.
 
 .DESCRIPTION
 GUT alone is not enough: it exits with 0 when a test script does not parse, when nothing
@@ -14,11 +14,16 @@ pwsh tools/run_tests.ps1 -SelfTest
 #>
 param(
     [string]$Godot = $(if ($env:GODOT_BIN) { $env:GODOT_BIN } else { 'D:\Tools\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe' }),
-    # lint, unit, integration, acceptance, or a folder such as tests/unit/input
-    [string[]]$Suites = @('lint', 'unit', 'integration', 'acceptance'),
+    # lint, framedata, unit, integration, acceptance, scenarios, or a folder such as tests/unit/input
+    [string[]]$Suites = @('lint', 'framedata', 'unit', 'integration', 'acceptance', 'scenarios'),
     [switch]$AllowPending,
     [switch]$SkipImport,
     [int]$TimeoutSeconds = 120,
+    # The 100 replays of the scenarios are split over this many processes.
+    [ValidateRange(1, 8)][int]$ScenarioProcesses = 4,
+    # Only the self test uses other values for these two.
+    [string]$FrameDataScript = 'tools/lint_frame_data.gd',
+    [string]$ScenarioFolder = 'tests/scenarios',
     # Proves with planted mistakes that this runner turns red.
     [switch]$SelfTest
 )
@@ -27,6 +32,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $Root = Split-Path -Parent $PSScriptRoot
 $Reports = Join-Path $Root 'reports'
+$ScenarioRuns = 100
 
 function Assert-Godot {
     if ($Godot.Contains(' ')) {
@@ -37,10 +43,11 @@ function Assert-Godot {
     }
 }
 
-function Start-Godot([string]$Name, [string[]]$Arguments) {
+function Start-Godot([string]$Name, [string[]]$Arguments, [string]$Shard = '') {
     $info = [System.Diagnostics.ProcessStartInfo]::new($Godot)
     # ArgumentList quotes every argument itself; the project path contains a space.
     foreach ($argument in @('--headless', '--path', $Root) + $Arguments) { $info.ArgumentList.Add($argument) }
+    $info.Environment['GODSEVER_SHARD'] = $Shard
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true
@@ -87,16 +94,29 @@ function Get-CommonProblems($Result) {
 }
 
 function Get-TestFolder([string]$Suite) {
-    if ($Suite.Contains('/')) { $Suite } else { "tests/$Suite" }
+    if ($Suite -match '^scenarios#') { $ScenarioFolder } elseif ($Suite.Contains('/')) { $Suite } else { "tests/$Suite" }
 }
 
-function Get-JUnitPath([string]$Suite) { Join-Path $Reports "$($Suite.Replace('/', '_')).xml" }
+# One job per process. Folders below tests/acceptance get their own, found by themselves so that none is forgotten.
+function Get-Jobs([string]$Suite) {
+    if ($Suite -eq 'scenarios') { return @(1..$ScenarioProcesses | ForEach-Object { "scenarios#$_/$ScenarioProcesses" }) }
+    if ($Suite -ne 'acceptance') { return @($Suite) }
+    $folder = Join-Path $Root 'tests/acceptance'
+    $children = @(Get-ChildItem -LiteralPath $folder -Directory | Where-Object {
+            Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'test_*.gd' })
+    @('acceptance') + @($children | ForEach-Object { "tests/acceptance/$($_.Name)" })
+}
+
+# File and display name. "scenarios#2/4" is the second of four processes.
+function Get-SafeName([string]$Suite) { ($Suite -replace '#(\d+)/\d+$', '_$1').Replace('/', '_') }
+
+function Get-JUnitPath([string]$Suite) { Join-Path $Reports "$(Get-SafeName $Suite).xml" }
 
 function Get-SuiteProblems([string]$Suite, $Result) {
     $folder = Join-Path $Root (Get-TestFolder $Suite)
     $files = @()
     if (Test-Path -LiteralPath $folder) {
-        $files = @(Get-ChildItem -LiteralPath $folder -Recurse -File -Filter 'test_*.gd' | ForEach-Object {
+        $files = @(Get-ChildItem -LiteralPath $folder -Recurse:($Suite -ne 'acceptance') -File -Filter 'test_*.gd' | ForEach-Object {
                 [System.IO.Path]::GetRelativePath($Root, $_.FullName).Replace('\', '/') })
     }
     $ran = @()
@@ -120,26 +140,37 @@ function Get-SuiteProblems([string]$Suite, $Result) {
 function Show-Result($Result, [string]$Details, [string[]]$Problems) {
     $good = $Problems.Count -eq 0
     $color = if ($good) { 'Green' } else { 'Red' }
-    Write-Host ('{0,-4} {1,-14} {2,6:n1} s  {3}' -f $(if ($good) { 'PASS' } else { 'FAIL' }), $Result.Name, $Result.Seconds, $Details) -ForegroundColor $color
+    Write-Host ('{0,-4} {1,-23} {2,6:n1} s  {3}' -f $(if ($good) { 'PASS' } else { 'FAIL' }), $Result.Name, $Result.Seconds, $Details) -ForegroundColor $color
     foreach ($problem in $Problems) { Write-Host "       $problem" }
     if (-not $good) { Write-Host "       log: $($Result.Log)" }
 }
 
 function Get-GodotArguments([string]$Suite) {
     if ($Suite -eq 'lint') { return @('-s', 'tools/lint_project.gd') }
+    if ($Suite -eq 'framedata') { return @('-s', $FrameDataScript) }
     # Simulated time: one frame is always 1/60 s, so tests run as fast as the CPU allows.
-    @('--fixed-fps', '60', '-s', 'addons/gut/gut_cmdln.gd', "-gdir=res://$(Get-TestFolder $Suite)", '-ginclude_subdirs', '-gexit',
-        '-gdisable_colors', '-gconfig=', '-gpre_run_script=res://tools/gut_pre_run.gd', "-gjunit_xml_file=$(Get-JUnitPath $Suite)")
+    $subfolders = if ($Suite -eq 'acceptance') { @() } else { @('-ginclude_subdirs') }
+    @('--fixed-fps', '60', '-s', 'addons/gut/gut_cmdln.gd', "-gdir=res://$(Get-TestFolder $Suite)", '-gexit',
+        '-gdisable_colors', '-gconfig=', '-gpre_run_script=res://tools/gut_pre_run.gd', "-gjunit_xml_file=$(Get-JUnitPath $Suite)") + $subfolders
+}
+
+function Get-LintDetails([string]$Suite, $Result) {
+    $label = @{ lint = 'LINT'; framedata = 'FRAMEDATA' }[$Suite]
+    $details = [regex]::Match($Result.Text, "(?m)^$label RESULT (.*)$").Groups[1].Value.Trim()
+    if (-not $details) { "$label linter did not finish" }
+    # A linter that found nothing to check has proven nothing.
+    if ($Suite -eq 'framedata' -and $details -match '\bactions=0\b') { 'no action was checked' }
+    # Errors must count even if the linter forgets its exit code.
+    if ($details -match '\berrors=[1-9]') { $details }
+    @([regex]::Matches($Result.Text, "(?m)^$label ERROR .*$") | ForEach-Object { $_.Value.Trim() })
 }
 
 function Complete-Suite([string]$Suite, $Run) {
     $result = Wait-Godot $Run
     $problems = @(Get-CommonProblems $result)
-    if ($Suite -eq 'lint') {
-        $details = [regex]::Match($result.Text, 'LINT RESULT (.*)').Groups[1].Value.Trim()
-        if (-not $details) { $problems += 'the linter did not finish' }
-        $problems += @([regex]::Matches($result.Text, '(?m)^LINT (?:ERROR|WARNING) .*$') | Where-Object {
-                $_.Value.StartsWith('LINT ERROR') } | ForEach-Object { $_.Value.Trim() })
+    if ($Suite -in 'lint', 'framedata') {
+        $details = [regex]::Match($result.Text, 'RESULT (.*)').Groups[1].Value.Trim()
+        $problems += @(Get-LintDetails $Suite $result)
     }
     else {
         $problems += @(Get-SuiteProblems $Suite $result)
@@ -149,6 +180,25 @@ function Complete-Suite([string]$Suite, $Run) {
         if ($ignored -gt 0) { $details += ', Jolt job warning ignored' }
     }
     Show-Result $result $details $problems
+    if ($Suite -match '^scenarios#') { $script:ScenarioTexts += $result.Text }
+    $problems.Count -eq 0
+}
+
+# Every process made the recording for itself, so equal hashes also prove that processes agree.
+function Test-Determinism {
+    $found = @($script:ScenarioTexts | ForEach-Object { [regex]::Match($_, 'SCENARIO EVENTS runs=(\d+) events=(\d+) hash=(\w+)') })
+    $good = @($found | Where-Object Success)
+    $runs = [int]($good | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    $hashes = @($good | ForEach-Object { $_.Groups[3].Value } | Sort-Object -Unique)
+    $problems = @()
+    if ($good.Count -lt $found.Count) { $problems += "$($found.Count - $good.Count) of $($found.Count) processes reported no runs" }
+    if ($runs -lt $ScenarioRuns) { $problems += "only $runs of $ScenarioRuns runs" }
+    if ($hashes.Count -gt 1) { $problems += "processes disagree about the events: $($hashes -join ', ')" }
+    $events = if ($good.Count) { $good[0].Groups[2].Value } else { 0 }
+    $color = if ($problems.Count) { 'Red' } else { 'Green' }
+    Write-Host ('{0,-4} {1,-23}           {2} identical runs in {3} processes, {4} events each' -f $(
+            if ($problems.Count) { 'FAIL' } else { 'PASS' }), 'determinism', $runs, $found.Count, $events) -ForegroundColor $color
+    foreach ($problem in $problems) { Write-Host "       $problem" }
     $problems.Count -eq 0
 }
 
@@ -163,11 +213,22 @@ function Invoke-Suites {
     New-Item -ItemType Directory -Force -Path $Reports | Out-Null
     $green = $true
     if (-not $SkipImport) { $green = Invoke-Import }
-    foreach ($suite in $Suites) { Remove-Item -LiteralPath (Get-JUnitPath $suite) -Force -ErrorAction Ignore }
+    $jobs = @($Suites | ForEach-Object { Get-Jobs $_ })
+    if ('framedata' -in $jobs -and -not (Test-Path -LiteralPath (Join-Path $Root $FrameDataScript))) {
+        Write-Host "FAIL framedata               missing script: $FrameDataScript" -ForegroundColor Red
+        $jobs = @($jobs | Where-Object { $_ -ne 'framedata' })
+        $green = $false
+    }
+    foreach ($job in $jobs) { Remove-Item -LiteralPath (Get-JUnitPath $job) -Force -ErrorAction Ignore }
+    $script:ScenarioTexts = @()
     $runs = [ordered]@{}
     try {
-        foreach ($suite in $Suites) { $runs[$suite] = Start-Godot $suite.Replace('/', '_') (Get-GodotArguments $suite) }
-        foreach ($suite in $Suites) { $green = (Complete-Suite $suite $runs[$suite]) -and $green }
+        foreach ($job in $jobs) {
+            $shard = if ($job.Contains('#')) { $job.Split('#')[1] } else { '' }
+            $runs[$job] = Start-Godot (Get-SafeName $job) (Get-GodotArguments $job) $shard
+        }
+        foreach ($job in $jobs) { $green = (Complete-Suite $job $runs[$job]) -and $green }
+        if ('scenarios' -in $Suites) { $green = (Test-Determinism) -and $green }
     }
     finally {
         # Also reached with Ctrl+C. Only processes from this run are stopped.

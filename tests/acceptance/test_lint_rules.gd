@@ -54,6 +54,19 @@ func test_time_scale() -> void:
 	assert_eq(LintSourceRules.check_access("src/core/combat_clock.gd", "Engine.time_scale *= 2.0").size(), 1)
 
 
+func test_simulation_is_repeatable() -> void:
+	for line: String in ["var a := randf()", "\tif randi_range(0, 3) == 1:", "randomize()", "attacks.shuffle()",
+			"return attacks.pick_random()", "var r := RandomNumberGenerator.new()", "func _process(delta: float) -> void:"]:
+		assert_eq(LintSimulationRules.check("src/combat/a.gd", line).size(), 1, line)
+		assert_eq(LintSimulationRules.check("src/actors/enemies/levy.gd", line).size(), 1, line)
+		for free: String in ["src/vfx/a.gd", "src/actors/player/input/a.gd", "src/actors/enemies/levy_visual.gd"]:
+			assert_eq(LintSimulationRules.check(free, line), [], "%s in %s" % [line, free])
+	for line: String in ["context.random.randf()", "# randf()", "func _physics_process(delta: float) -> void:",
+			"reseed(1)", "random.randi_range(0, 2)", "func _process_hits() -> void:"]:
+		assert_eq(LintSimulationRules.check("src/combat/a.gd", line), [], line)
+	assert_eq(LintSimulationRules.check("src/combat/combat_context.gd", "var random := RandomNumberGenerator.new()"), [])
+
+
 func test_autoloads() -> void:
 	var settings := ConfigFile.new()
 	settings.set_value("autoload", "Settings", "*res://a.gd")
