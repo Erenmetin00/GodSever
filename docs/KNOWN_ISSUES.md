@@ -24,4 +24,19 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 
 ## From Phase 2
 
-Filled at the end of the phase.
+| ID | State | What | Needed to close | Target |
+|---|---|---|---|---|
+| K-14 | UNVERIFIED | Hitting the dummy feels good; attacks have weight | Owner plays the build | Phase 2 approval |
+| K-15 | UNVERIFIED | 62 synthesised sounds: files checked by script, nobody has listened to them | Owner listens | Phase 2 approval |
+| K-16 | UNVERIFIED | Rumble on a real gamepad (see K-02) | Someone plays with a gamepad | next build |
+| K-17 | UNVERIFIED | Look of the perfect dodge; telegraphs for colour-blind players; visuals at 120 Hz | Manual check | Phase 3 |
+| K-18 | OPEN | Greatsword string DPS measures 125.00, the limit of the band; the Weapon Bible table says 122 | Decide which is right | Phase 3 |
+| K-19 | OPEN | Endless juggles are possible, no juggle weight yet | Implementation | Phase 3 |
+| K-20 | OPEN | Without lock or stick, attacks do not aim | Soft targeting | Phase 3 |
+| K-21 | OPEN | After a kill the lock jumps to the next target and turns the camera strongly | Decide by playing | Phase 3 |
+| K-22 | OPEN | Design gaps: parry frames 6-8 after a failed parry, reference point of its 20f, hitstop of guarded hits, L4 and DL | Design decision | Phase 3 |
+| K-23 | OPEN | Reward per negated hit or per attack is undefined | Design decision | before Phase 4 |
+| K-24 | OPEN | Frame data linter does not check fairness rule 3 nor the 36f for off-screen attacks | Linter rule | Phase 3 |
+| K-25 | OPEN | The weapon path bake script overwrites hand-tuned `.tres` files | Guard in the script | Phase 3 |
+| K-26 | OPEN | Debug overlay once showed a 12 ms physics tick. Not seen in release measurements (slowest 5.59 ms, engine monitor); cause unknown | Cause found | Phase 3 |
+| K-27 | OPEN | Not all documents follow the code yet: Technical Architecture and QA strategy still say "Phase 0 draft", README says Phase 1 | Update | before Phase 2 approval |

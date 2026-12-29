@@ -43,6 +43,11 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-35 | 2026-12-29 | Attack motion as frame/metre keys instead of `Curve3D` | `Curve3D` has no time axis | `Curve3D`, normalised `Curve` |
 | D-36 | 2026-12-29 | One weapon path per action | Hit, visual and trail cannot differ | Path per hit |
 | D-37 | 2026-12-29 | Known problems get their own register, `docs/KNOWN_ISSUES.md` | Owner asked to keep unmet criteria on record across phases | Only in phase reports |
+| D-38 | 2026-12-29 | Interpretations I-01 to I-19 of `phases/PHASE_2_PLAN.md` apply | The design leaves these points open; provisional until the owner has played | |
+| D-39 | 2026-12-29 | After a launcher, aerial attacks wait until Kael rises no faster than 9.5 m/s | An early press left him hanging below the target | Attack at once |
+| D-40 | 2026-12-29 | A hit no longer restarts the Levy's pause; 20f pause after a hit | It almost never attacked an aggressive player | Restart |
+| D-41 | 2026-12-29 | Knockback goes away from the attacker with 35% lean to the swing | Reads better than pure swing direction; provisional | |
+| D-42 | 2026-12-29 | Placeholder Kael is dark | Effects were unreadable on white | White |
 
 ## 2. Assumptions
 
