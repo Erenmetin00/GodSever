@@ -10,12 +10,16 @@ var kael: KaelView
 var weapon: WeaponView
 var director: CombatDirector
 
+## Poses as drawn. The skeleton takes the work of its modifiers back as soon as it is drawn.
+var _drawn: Array[Transform3D] = []
+
 
 func setup_kael(hz: int = 60, at: Vector3 = Vector3.ZERO) -> void:
 	await use_rate(hz)
 	add_floor()
 	director = CombatDirector.new()
 	add_child_autofree(director)
+	_drawn = []
 	player = PLAYER_SCENE.instantiate()
 	player.weapon = WEAPON
 	source = ScriptedIntentSource.new()
@@ -26,6 +30,7 @@ func setup_kael(hz: int = 60, at: Vector3 = Vector3.ZERO) -> void:
 	player.get_node("Visual").add_child(weapon)
 	add_child_autofree(player)
 	director.add_actor(player)
+	kael.skeleton().skeleton_updated.connect(_keep_drawn)
 	await step(5)
 
 
@@ -60,5 +65,12 @@ func hit(attacker_at: Vector3, outcome: HitResult.Outcome, reaction: HitData.Rea
 	player.on_hit_received(event)
 
 
+## World place of a bone as drawn last.
 func bone(bone_name: StringName) -> Transform3D:
-	return kael.skeleton().global_transform * kael.skeleton().get_bone_global_pose(kael.skeleton().find_bone(bone_name))
+	return kael.skeleton().global_transform * _drawn[kael.skeleton().find_bone(bone_name)]
+
+
+func _keep_drawn() -> void:
+	_drawn.resize(kael.skeleton().get_bone_count())
+	for i: int in _drawn.size():
+		_drawn[i] = kael.skeleton().get_bone_global_pose(i)

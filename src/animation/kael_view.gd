@@ -75,7 +75,11 @@ func _ready() -> void:
 	if _player == null:
 		set_physics_process(false)
 		return
-	_connect_player()
+	# Children are ready first; the player makes his runner in his own _ready.
+	if _player.is_node_ready():
+		_connect_player()
+	else:
+		_player.ready.connect(_connect_player, CONNECT_ONE_SHOT)
 
 
 func _physics_process(_delta: float) -> void:
