@@ -212,3 +212,18 @@ func test_a_kael_that_never_enters_the_tree_leaves_nothing_behind() -> void:
 	var before: int = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	KAEL.instantiate().free()
 	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), before)
+
+
+func test_the_fist_stays_around_the_handle_in_a_jump() -> void:
+	# With the engine's own frames: made by hand, the interpolated transforms are never a tick old.
+	await setup_kael()
+	var off := PackedFloat32Array()
+	kael.skeleton().skeleton_updated.connect(func() -> void:
+		# Middle of the fist: in front of the wrist (tools/blender/kael/rig.py).
+		var fist: Vector3 = weapon.global_transform.affine_inverse() * (bone(&"RightHand") * Vector3(0.0, 0.08, 0.0))
+		off.append(Vector2(fist.x, fist.y).length()))
+	source.press(InputActions.JUMP)
+	await step(50)
+	var seen: Array = Array(off)
+	assert_gt(seen.size(), 5)
+	assert_lt(seen.max() as float, 0.05)

@@ -19,7 +19,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if skeleton == null or not is_instance_valid(weapon) or not weapon.is_inside_tree():
 		return
 	var socket: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(SOCKET))
-	var held: Transform3D = skeleton.get_global_transform_interpolated().affine_inverse() * weapon.global_transform
+	# Both are placed by hand in every rendered frame. The interpolated transform would be one tick old here.
+	var held: Transform3D = skeleton.global_transform.affine_inverse() * weapon.global_transform
 	var from: Vector3 = socket.basis.y.normalized()
 	var to: Vector3 = -held.basis.z.normalized()
 	# The roll of the blade is left out: a handle is round, and the edge may be turned half round for a cut.
