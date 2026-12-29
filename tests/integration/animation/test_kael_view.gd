@@ -206,3 +206,9 @@ func test_combat_runs_without_the_visual() -> void:
 	source.press(InputActions.LIGHT)
 	await step(3)
 	assert_eq(player.runner.action.id, &"gs_l1")
+
+
+func test_a_kael_that_never_enters_the_tree_leaves_nothing_behind() -> void:
+	var before: int = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	KAEL.instantiate().free()
+	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), before)

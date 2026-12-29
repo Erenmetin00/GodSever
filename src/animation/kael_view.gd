@@ -31,8 +31,9 @@ var shown_step: float = 0.0
 var _player: Player
 var _skeleton: Skeleton3D
 var _socket: int
-var _inertia := PoseInertia.new()
-var _hands := HandGrip.new()
+var _inertia: PoseInertia
+var _hands: HandGrip
+var _weapon: WeaponView
 var _slot_node: AnimationNodeAnimation
 var _flinch_node: AnimationNodeAnimation
 var _playback: AnimationNodeStateMachinePlayback
@@ -62,6 +63,10 @@ func _ready() -> void:
 	_player = _find_player()
 	_skeleton = find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	_socket = _skeleton.find_bone(SOCKET)
+	# Not made earlier: a Kael that never enters the tree would leave them behind.
+	_inertia = PoseInertia.new()
+	_hands = HandGrip.new()
+	_hands.weapon = _weapon
 	_skeleton.add_child(_inertia)
 	_skeleton.add_child(_hands)
 	# The tree swaps the clip in two of its nodes, so every Kael needs his own copy.
@@ -108,7 +113,9 @@ func _process(_delta: float) -> void:
 
 ## Called by the weapon that is carried, so that the hands follow it.
 func hold(weapon: WeaponView) -> void:
-	_hands.weapon = weapon
+	_weapon = weapon
+	if _hands != null:
+		_hands.weapon = weapon
 
 
 ## Place of the weapon in the clips, in the actor's space: +Y = along the blade, +X = along its edge.
