@@ -82,7 +82,7 @@ static func complete_strings(actions: Dictionary[StringName, ActionData],
 	return result
 
 
-## Weapon Design Bible 1.2: every light but the last is left at its Cancel frame.
+## Weapon Design Bible 1.2. The next light plays its first frame on the Cancel frame, so one frame less has passed.
 static func string_dps(string: Array) -> float:
 	var power: float = 0.0
 	var frames: int = 0
@@ -90,7 +90,7 @@ static func string_dps(string: Array) -> float:
 		var action: ActionData = string[i]
 		var is_last: bool = i == string.size() - 1 or action.is_finisher()
 		power += total_of(action, &"power")
-		frames += action.total_frames() if is_last else action.cancel_frame
+		frames += action.total_frames() if is_last else action.cancel_frame - 1
 	return power / (frames / FRAMES_PER_SECOND) if frames > 0 else 0.0
 
 

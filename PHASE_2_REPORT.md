@@ -1,6 +1,6 @@
 # GODSEVER — Phase 2 Raporu: Temel Savaş Sistemi
 
-Tarih: 2026-12-29 · Dal: `feature/phase-02` · Durum: **proje sahibinin onayını bekliyor**
+Tarih: 2026-12-29 · Dal: `feature/phase-02` · Durum: **proje sahibi onayladı (2026-12-29)**
 
 ## 1. Özet
 
@@ -66,4 +66,4 @@ Oyunu başlat: `build\windows\godsever.exe`. Şunlara bak: vuruşların ağırl�
 
 O-02 (yol haritası P1–P3), O-08 (60 Hz önerisi), O-11 (Salve), O-12 (inmeden önce zıplama) ve K-18 (DPS).
 
-`main` birleştirmesi ve `phase-02` etiketi onayını bekliyor.
+**Sonuç (2026-12-29):** Phase 2 onaylandı. O-02 kabul edildi, 60 Hz kaldı, O-11 ve O-12 uygulandı, K-18 giderildi (formül her vuruşta bir frame fazla sayıyordu; doğru değer 125). Ayrıntılar: D-43 ile D-48.

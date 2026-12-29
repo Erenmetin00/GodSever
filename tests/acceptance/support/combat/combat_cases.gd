@@ -83,8 +83,8 @@ func test_string_dps_on_the_dummy() -> void:
 		return
 	gut.p("string DPS: own time %.2f, real time %.2f" % [dps.own, dps.real])
 	assert_almost_eq(dps.damage as float, 1000.0, 0.01, "four strings of 250")
-	# The upper end itself is allowed; the tolerance only covers adding up fractions.
-	assert_between(dps.own as float, 100.0, 125.001, "without hitstop")
+	# K-18: 250 Power in (22-1) + (21-1) + (24-1) + 56 = 120 frames, the same counting as in the document.
+	assert_almost_eq(dps.own as float, 125.0, 0.01, "without hitstop")
 	assert_between(dps.real as float, 100.0, 125.001, "with hitstop")
 
 

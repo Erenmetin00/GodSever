@@ -2,7 +2,7 @@
 
 A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
 
-> **Status: Phase 2 (core combat), waiting for approval.** Playable: a grey test room with the greatsword, guard, parry and dodge against two dummies and one enemy. Characters, effects and sounds are placeholders.
+> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) in progress.** Playable: a grey test room with the greatsword, guard, parry and dodge against two dummies and one enemy. Characters, effects and sounds are placeholders.
 
 ## Start here
 

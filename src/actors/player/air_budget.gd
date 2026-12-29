@@ -29,3 +29,15 @@ func end_coyote() -> void:
 
 func has_coyote() -> bool:
 	return _coyote_left > EPSILON
+
+
+## A jump press shortly before landing means the jump from the ground (D-43). It only waits while the ground comes
+## before the press expires, so it is never lost: without ground it becomes the double jump.
+func keeps_jump_for_ground(player: Player) -> bool:
+	# A dash hangs in the air; how it falls afterwards is not known yet.
+	if not is_instance_valid(player.intent_source) or player.current_state() == Player.STATE_DASH:
+		return false
+	var left: float = player.intent_source.buffer.frames_left(InputActions.JUMP) * player.clock.current_scale()
+	if left <= 0.0:
+		return false
+	return player.motor.frames_until_landing(minf(player.config.landing_jump_frames, left)) < INF

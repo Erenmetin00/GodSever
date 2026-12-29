@@ -149,6 +149,14 @@ func horizontal() -> Vector3:
 	return horizontal_of(_body.velocity)
 
 
+## Authored frames until this fall ends on ground, INF if that takes longer than `limit`. Assumes that the horizontal
+## speed stays as it is.
+func frames_until_landing(limit: float) -> float:
+	if grounded:
+		return 0.0
+	return INF if _body.velocity.y > 0.0 else _probe.frames_until_landing(_body.velocity, limit)
+
+
 ## Looks for ground after spawning or teleporting. The engine's floor flag is stale then, so it is rebuilt first.
 func probe_ground() -> void:
 	var kept: Vector3 = _body.velocity

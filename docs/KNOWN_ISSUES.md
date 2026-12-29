@@ -26,11 +26,11 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 
 | ID | State | What | Needed to close | Target |
 |---|---|---|---|---|
-| K-14 | UNVERIFIED | Hitting the dummy feels good; attacks have weight | Owner plays the build | Phase 2 approval |
-| K-15 | UNVERIFIED | 62 synthesised sounds: files checked by script, nobody has listened to them | Owner listens | Phase 2 approval |
+| K-14 | CLOSED 2026-12-29 | Hitting the dummy feels good; attacks have weight | Owner played the build, liked the combat system for this stage and approved Phase 2 | — |
+| K-15 | UNVERIFIED | 62 synthesised sounds: files checked by script, no explicit judgement of the sounds yet; the approval of Phase 2 did not mention them | Owner says something about the sounds | next build |
 | K-16 | UNVERIFIED | Rumble on a real gamepad (see K-02) | Someone plays with a gamepad | next build |
 | K-17 | UNVERIFIED | Look of the perfect dodge; telegraphs for colour-blind players; visuals at 120 Hz | Manual check | Phase 3 |
-| K-18 | OPEN | Greatsword string DPS measures 125.00, the limit of the band; the Weapon Bible table says 122 | Decide which is right | Phase 3 |
+| K-18 | CLOSED 2026-12-29 | Greatsword string DPS measured 125.00, the Weapon Bible said 122 | The formula counted one frame too many per light. Formula, tables, linter and measurement now agree (D-47) | — |
 | K-19 | OPEN | Endless juggles are possible, no juggle weight yet | Implementation | Phase 3 |
 | K-20 | OPEN | Without lock or stick, attacks do not aim | Soft targeting | Phase 3 |
 | K-21 | OPEN | After a kill the lock jumps to the next target and turns the camera strongly | Decide by playing | Phase 3 |
@@ -41,3 +41,4 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 | K-26 | OPEN | Creating an enemy during a fight takes 2 to 3.7 ms of its tick. Slowest tick 5.01 ms at 60 Hz (limit 5.5), 2.93 ms at 120 Hz (limit 2.75). The 12 ms once shown by the debug overlay were never explained | Pool or prepare enemies before the fight | Phase 3 |
 | K-27 | CLOSED 2026-12-29 | Technical Architecture, QA strategy and README did not follow the code | Updated and compared with the code | — |
 | K-28 | CLOSED 2026-12-29 | The crowd benchmark crashed in 7 of 15 runs: the room kept calling its freed Levy. The game itself never frees it | Fixed, regression test, then 20 of 20 release runs without a crash | — |
+| K-29 | OPEN | Counted exactly, the Gauntlets have slightly more string stagger (25.3/s) than the Greatsword (25.0/s), against the rule that the Greatsword stays highest | Design decision, for example GA-L5 stagger 17 to 16 | before the Gauntlets are built |

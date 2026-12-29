@@ -171,7 +171,7 @@ func top_speed() -> float:
 
 
 func has_jump() -> bool:
-	return _has_ground_jump() or _air.jumps > 0
+	return _has_ground_jump() or (_air.jumps > 0 and not _air.keeps_jump_for_ground(self))
 
 
 func has_dash() -> bool:

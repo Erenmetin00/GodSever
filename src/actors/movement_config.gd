@@ -11,6 +11,8 @@ class_name MovementConfig extends Resource
 @export var double_jump_height_m: float
 @export var air_jumps: int
 @export var coyote_frames: float
+## A jump press this close to landing waits for the ground instead of spending the double jump (D-43).
+@export var landing_jump_frames: float
 @export var ground_dash_frames: float
 @export var ground_dash_distance_m: float
 @export var air_dash_frames: float

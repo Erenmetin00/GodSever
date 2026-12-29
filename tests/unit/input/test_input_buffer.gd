@@ -82,9 +82,22 @@ func test_essence_is_below_jump_and_above_weapon_art() -> void:
 	assert_eq(_consumed(legal), A.WEAPON_ART)
 
 
+## O-11: Salve shares the slot of Jump, lives as long and gives way to it.
+func test_salve_is_a_movement_press_below_jump() -> void:
+	assert_true(InputBuffer.is_bufferable(A.SALVE))
+	assert_eq(InputBuffer.window_of(A.SALVE), 8.0)
+	assert_between(InputBuffer.priority_of(A.SALVE), 31, 39, "below Jump, above the essences")
+	buffer.push(A.SALVE)
+	buffer.push(A.JUMP)
+	assert_false(buffer.has(A.SALVE), "one slot per family")
+	buffer.push(A.ESSENCE_1)
+	buffer.push(A.SALVE)
+	assert_eq(_consumed([A.ESSENCE_1, A.SALVE]), A.SALVE)
+
+
 func test_priority_table_matches_the_design() -> void:
 	var expected: Dictionary[StringName, int] = {
-		A.SEVER: 80, A.CURSE_RELEASE: 70, A.DASH: 60, A.GUARD: 50, A.JUMP: 40,
+		A.SEVER: 80, A.CURSE_RELEASE: 70, A.DASH: 60, A.GUARD: 50, A.JUMP: 40, A.SALVE: 35,
 		A.ESSENCE_1: 30, A.ESSENCE_2: 30, A.ESSENCE_3: 30, A.WEAPON_ART: 25, A.LIGHT: 20, A.HEAVY: 20,
 	}
 	for action: StringName in expected:

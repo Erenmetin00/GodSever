@@ -70,7 +70,7 @@ func test_power_is_summed_over_groups_not_windows() -> void:
 ## Weapon Design Bible 1.2 lists these results.
 func test_string_dps_matches_the_document() -> void:
 	var strings: Dictionary[String, Array] = WeaponTableRules.complete_strings(_from_table(table.keys()), table)
-	var expected: Dictionary[String, int] = {"gs": 122, "tb": 114, "sc": 111, "ga": 117, "cb": 104, "sp": 119}
+	var expected: Dictionary[String, int] = {"gs": 125, "tb": 120, "sc": 114, "ga": 123, "cb": 107, "sp": 124}
 	assert_eq(strings.size(), expected.size())
 	for weapon: String in expected:
 		assert_eq(roundi(WeaponTableRules.string_dps(strings[weapon])), expected[weapon], weapon)

@@ -1,6 +1,6 @@
 # GODSEVER — Combat Design
 
-Status: Phase 0 draft for review. **This file is canonical for** universal combat rules, player numbers, inputs, cancels, defence, stagger, style and Curse Release. Weapon data lives in [WEAPON_DESIGN_BIBLE.md](WEAPON_DESIGN_BIBLE.md), essence data in [DIVINITY_SYSTEM.md](DIVINITY_SYSTEM.md), boss data in [BOSS_DESIGN_BIBLE.md](BOSS_DESIGN_BIBLE.md).
+Status: approved by the owner up to Phase 2 (movement, defence, core combat); later systems are hypotheses. **This file is canonical for** universal combat rules, player numbers, inputs, cancels, defence, stagger, style and Curse Release. Weapon data lives in [WEAPON_DESIGN_BIBLE.md](WEAPON_DESIGN_BIBLE.md), essence data in [DIVINITY_SYSTEM.md](DIVINITY_SYSTEM.md), boss data in [BOSS_DESIGN_BIBLE.md](BOSS_DESIGN_BIBLE.md).
 
 All numbers are *starting hypotheses*. None has been playtested. They exist so that Phase 2 can start with something coherent to tune.
 
@@ -16,7 +16,7 @@ All numbers are *starting hypotheses*. None has been playtested. They exist so t
 - **Frame (f)** = 1/60 s. All combat data is authored in frames regardless of render rate or simulation tick rate.
 - Frame ranges are **inclusive and 1-based**: "active 13–16" means the 13th to 16th frame of the action.
 - `Total = Startup + Active + Recovery`.
-- **Cancel** = first frame on which a following attack may begin. Finishers list `—`: they follow through to Total for attacks, but still obey the defensive cancel rules in §5.
+- **Cancel** = first frame on which a following attack may begin. An attack with Cancel 22 therefore lasts 21 frames before the next one plays its frame 1. Finishers list `—`: they follow through to Total for attacks, but still obey the defensive cancel rules in §5.
 - Every actor has its own combat clock. Hitstop and time slow scale that clock, never `Engine.time_scale`.
 
 ## 3. Inputs
@@ -62,9 +62,10 @@ All bindings are remappable. Triggers and chords have single-button alternatives
 
 ### 5.1 Input buffer
 
-- One slot per input family: attack (light, heavy, weapon art), defence (dash, guard), movement (jump), divine (essences, Sever, Curse Release) and weapon switch, each storing action, direction, timestamp and hold state.
-- Windows: attack 10f, dash 8f, jump 8f, guard 6f, essence 10f, weapon switch 12f. Accessibility can add up to 6f.
+- One slot per input family: attack (light, heavy, weapon art), defence (dash, guard), movement (jump, Salve), divine (essences, Sever, Curse Release) and weapon switch, each storing action, direction, timestamp and hold state.
+- Windows: attack 10f, dash 8f, jump 8f, Salve 8f, guard 6f, essence 10f, weapon switch 12f. Accessibility can add up to 6f.
 - On each tick the resolver takes the highest-priority *legal* entry; ties go to the newest. A consumed or expired entry is removed. Buffers keep aging in real time during hitstop, extended by the hitstop's length, so hitstop never eats an input.
+- **Jump before landing:** a jump press that arrives when landing is at most 8f away waits for the ground and does not spend the double jump. If the ground does not come before the press expires, or Kael is slowed too much, the press becomes the double jump. A press is never lost. Does not apply during a dash.
 
 ### 5.2 Priority classes
 
@@ -76,6 +77,7 @@ All bindings are remappable. Triggers and chords have single-button alternatives
 | 60 | Dash |
 | 50 | Guard / Parry |
 | 40 | Jump |
+| 35 | Salve |
 | 30 | Essence cast |
 | 25 | Weapon Art |
 | 20 | Attack |

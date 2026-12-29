@@ -19,6 +19,26 @@ func _init(body: CharacterBody3D, config: MovementConfig) -> void:
 	_config = config
 
 
+## Follows a fall frame by frame. Walls take away the speed towards them, as they do in the real fall.
+func frames_until_landing(fall: Vector3, limit: float) -> float:
+	var at: Transform3D = _body.global_transform
+	var second: float = CombatClock.frames_to_seconds(1.0)
+	var hit := KinematicCollision3D.new()
+	for frame: int in ceili(limit):
+		var vertical: Vector2 = Motor.integrate_vertical(fall.y, second, _config)
+		fall.y = vertical.y
+		var motion := Vector3(fall.x * second, vertical.x, fall.z * second)
+		if _body.test_move(at, motion, hit, _body.safe_margin, false, MAX_CONTACTS):
+			for i: int in hit.get_collision_count():
+				if is_walkable(hit.get_normal(i)):
+					var frames: float = frame + hit.get_travel().length() / motion.length()
+					return frames if frames <= limit else INF
+			motion = hit.get_travel()
+			fall = Vector3(0.0, fall.y, 0.0)
+		at = at.translated(motion)
+	return INF
+
+
 ## Capsules touch a ledge with their round end, which the engine reports as a wall. Up, forward, down instead;
 ## the round end then rolls over the edge, which spreads the climb over several ticks.
 ## Returns the horizontal part of `motion` that was used, zero if there is no step.

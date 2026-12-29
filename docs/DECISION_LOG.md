@@ -48,6 +48,12 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-40 | 2026-12-29 | A hit no longer restarts the Levy's pause; 20f pause after a hit | It almost never attacked an aggressive player | Restart |
 | D-41 | 2026-12-29 | Knockback goes away from the attacker with 35% lean to the swing | Reads better than pure swing direction; provisional | |
 | D-42 | 2026-12-29 | Placeholder Kael is dark | Effects were unreadable on white | White |
+| D-43 | 2026-12-29 | A jump press at most 8f before landing waits for the ground (closes O-12) | Owner's decision. It falls back to the double jump, so no press is lost | Double jump at once |
+| D-44 | 2026-12-29 | Salve: movement family, 8f, priority 35 (closes O-11) | Owner's decision; below Jump, above essences. The healing itself is not built yet | |
+| D-45 | 2026-12-29 | Stay at 60 Hz (closes O-08) | Owner's decision; one tick at 120 Hz took 2.93 ms, limit 2.75 | 120 Hz |
+| D-46 | 2026-12-29 | Roadmap changes P1 to P3 accepted (closes O-02) | Owner's decision | |
+| D-47 | 2026-12-29 | String DPS counts C − 1 (closes K-18) | The game follows the definition of Cancel; the formula counted one frame too many per light. The Combat Simulator v2 found it, the game measured 125.00. The feel the owner approved stays untouched | Start the next attack one frame later |
+| D-48 | 2026-12-29 | Phase 2 approved, Phase 3 started by the owner | Owner played the build and liked the combat system for this stage | |
 
 ## 2. Assumptions
 
@@ -67,17 +73,17 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | ID | Question | Recommendation | Needed by |
 |---|---|---|---|
 | **O-01** | Who works on this, with what money and time? | Decide the full scope only at the gate; until then plan only to the slice | Phase 6, better now |
-| **O-02** | Approve changes P1–P3 (Roadmap §3)? | Yes, all three | Phase 2 |
+| ~~O-02~~ | Approve changes P1–P3 (Roadmap §3)? | Closed by D-46 | — |
 | **O-03** | Where do animations come from: animator, licensed motion capture, own work? | Licensed base for locomotion and reactions; an experienced animator for attacks | Phase 6 |
 | O-04 | Where is the repository hosted, including large files? | Private repository; compare LFS costs before the first art commit | Local: Phase 1. Host: Phase 3 |
 | O-05 | Full, partial or no voice acting? | Partial: important scenes and combat | Phase 9 |
 | O-06 | Minimum specification? | Set after slice tests on other machines | Phase 7 |
 | O-07 | Second language, for example Turkish? | Yes; build the system from the start | Phase 9 |
-| O-08 | 60 or 120 Hz? | 60 for now (D-31). Switch only if one tick with combat stays under 2.75 ms and the difference can be felt | Phase 2 |
+| ~~O-08~~ | 60 or 120 Hz? | Closed by D-45 | — |
 | O-09 | Check of title and names | Before the first public appearance | Before demo |
 | ~~O-10~~ | D3D12 or Vulkan as default? | Closed by D-30 | — |
-| **O-11** | Salve has a button but no buffer window or priority. Which? | Movement family, window 8f, priority below Jump | Phase 2 |
-| O-12 | A jump press shortly before landing uses the double jump if it is still available. Wanted? | Decide by playing; alternative: wait for the ground when it is less than 8f away | Phase 2 |
+| ~~O-11~~ | Salve has a button but no buffer window or priority. Which? | Closed by D-44 | — |
+| ~~O-12~~ | A jump press shortly before landing uses the double jump if it is still available. Wanted? | Closed by D-43 | — |
 
 ## 4. Template
 

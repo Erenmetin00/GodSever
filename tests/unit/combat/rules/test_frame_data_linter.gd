@@ -110,9 +110,9 @@ func test_fairness_only_for_enemies() -> void:
 
 func test_weapon_table_only_for_weapons() -> void:
 	var string: Array[ActionData] = LintSamples.string()
-	string[0].hits[0].power = 45.0
+	string[0].hits[0].power = 43.0
 	_save_string(string)
-	_assert_only_error("Pow is 45")
+	_assert_only_error("Pow is 43")
 
 
 func test_string_dps_reaches_the_files() -> void:
