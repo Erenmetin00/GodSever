@@ -209,7 +209,9 @@ func test_survives_actors_that_leave() -> void:
 	assert_does_not_have(director.context.actors, null)
 	render()
 	await wait_process_frames(2)
-	assert_eq(feedback.find_children("*", "TelegraphView", false, false).size(), 0)
+	var bound: Array[Node] = feedback.find_children("*", "TelegraphView", false, false).filter(
+			func(node: Node) -> bool: return (node as TelegraphView).shown_actor() != null)
+	assert_eq(bound.size(), 0)
 	rig.free()
 	player.runner.request(attack())
 	player.free()
@@ -251,3 +253,14 @@ func test_shaders_are_warmed_up_and_the_helper_leaves() -> void:
 	for frame: int in ShaderWarmup.FRAMES:
 		warmup._process(DELTA)
 	assert_true(warmup.is_queued_for_deletion())
+
+
+func test_an_arriving_enemy_makes_no_new_telegraph() -> void:
+	var views: Callable = func() -> int:
+		return feedback.get_children().filter(func(node: Node) -> bool: return node is TelegraphView).size()
+	var before: int = views.call()
+	for i: int in 5:
+		director.context.actor_removed.emit(enemy)
+		director.context.actor_added.emit(enemy)
+	assert_eq(views.call(), before)
+	assert_gte(before, CONFIG.spare_telegraphs)

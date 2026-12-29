@@ -92,5 +92,6 @@ long_zooms = Dictionary[StringName, float]({
 &"sever_start": 50.0
 })
 max_flashes_per_second = 3
+spare_telegraphs = 8
 dimmed_flash = 0.3
 later_hit_scale = 0.6

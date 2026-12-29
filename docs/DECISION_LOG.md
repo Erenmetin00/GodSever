@@ -54,6 +54,15 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-46 | 2026-12-29 | Roadmap changes P1 to P3 accepted (closes O-02) | Owner's decision | |
 | D-47 | 2026-12-29 | String DPS counts C − 1 (closes K-18) | The game follows the definition of Cancel; the formula counted one frame too many per light. The Combat Simulator v2 found it, the game measured 125.00. The feel the owner approved stays untouched | Start the next attack one frame later |
 | D-48 | 2026-12-29 | Phase 2 approved, Phase 3 started by the owner | Owner played the build and liked the combat system for this stage | |
+| D-49 | 2026-12-29 | Interpretations I-20 to I-33 of the Phase 3 plan are built as written there; Combat Design follows them | Gaps in the design had to be closed to build it. **Provisional until the owner has played them** | |
+| D-50 | 2026-12-29 | Repeated parry, hitstop of guarded hits, class of L4 and DL (closes K-22) | See I-32; provisional | |
+| D-51 | 2026-12-29 | A perfect dodge or parry pays once per enemy attack (closes K-23) | Paid per hit, an attack with many hits would be worth more than a hard one | Per negated hit |
+| D-52 | 2026-12-29 | Defiance: no decay for 120f after a new rank, cap 1500, enemies count up to 25 m, a shield hit connects | Without the pause a rank was lost again before it could be read; provisional | |
+| D-53 | 2026-12-29 | Juggle weight also counts on the ground after a fall | Extends I-26: otherwise repeated knockdowns keep an enemy down for ever | Airborne only |
+| D-54 | 2026-12-29 | Shieldbearer: guard value 70, shield covers 70° to either side | First guess: one Condemn breaks it, the light string needs 7 contacts | |
+| D-55 | 2026-12-29 | Combat Simulator v2 is not adopted | Its sums are right, but our linter already does them, its data count Cancel differently, its juggle rules contradict ours, and its fights rest on invented player odds ([review](phases/phase_3/combat_simulator_review.md)). Its finding about the DPS formula was used (D-47) | |
+| D-56 | 2026-12-29 | Telegraphs get an opaque dark rim and undo tone mapping | Amber looked yellow on the screen; lowest simulated edge contrast is now 3.4:1 | |
+| D-57 | 2026-12-29 | Progress and settings are saved as checked JSON with a backup, written by the played room only | No autoload needed yet; menus come in Phase 5 | Godot resources, which can run code when loaded |
 
 ## 2. Assumptions
 

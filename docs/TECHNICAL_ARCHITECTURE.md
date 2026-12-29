@@ -92,7 +92,7 @@ IDs are lowercase with underscores; the documents print them in capitals with hy
 
 ### 6.1 Autoloads (complete list, all planned)
 
-Up to Phase 2 no autoload exists and none was needed.
+Up to Phase 3 no autoload exists and none was needed.
 
 `Settings`, `SaveService`, `SceneRouter`, `AudioService`, `PoolService`, `GameState`, `DebugService` (stub in release). A new autoload needs a decision log entry. There is **no global event bus**: a `CombatContext` object is created per arena and handed to actors.
 
@@ -108,7 +108,7 @@ Player (CharacterBody3D)
 ├─ HitScanner           shape queries along the weapon path
 ├─ Hurtboxes (Area3D)
 ├─ DefenseComponent     i-frames, parry, guard, armour
-├─ HealthComponent  PoiseComponent   planned: StatusComponent
+├─ HealthComponent  PoiseComponent  GuardValueComponent (shielded enemies)   planned: StatusComponent
 ├─ LoadoutComponent     planned: weapons, essences (player and Aetherion)
 └─ Visual               placeholder bodies, trails; planned: skeleton, AnimationTree; may be removed without breaking logic
 ```
@@ -132,7 +132,7 @@ A `CombatDirector` in each arena drives the sequence explicitly instead of trust
 
 ### 6.4 Time
 
-`CombatClock.scale` combines hitstop (0), status (e.g. 0.4) and debug speed. Rule: hitstop wins; among slows, the strongest applies. AnimationTree uses `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` and is advanced with the local delta, so logic and pose cannot drift. `Engine.time_scale` is reserved for the accessibility speed option. It changes the engine's delta but not the number of ticks, so `CombatClock.frames_per_tick()` applies it; nothing else may read it. Slow motion for debugging skips ticks instead.
+`CombatClock.scale` combines hitstop (0), status (e.g. 0.4) and debug speed. Rule: hitstop wins; among slows, the strongest applies. AnimationTree uses `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` and is advanced with the local delta, so logic and pose cannot drift. `Engine.time_scale` is reserved for the accessibility speed option and set only by `GameSpeed`. It changes the engine's delta but not the number of ticks, so `CombatClock.frames_per_tick()` applies it; nothing else may read it. Slow motion for debugging skips ticks instead.
 
 ### 6.5 Hit detection
 
@@ -185,6 +185,15 @@ class_name ActionData extends Resource
 @export var armour: HitData.Reaction       # reactions up to this strength are ignored ...
 @export var armour_first_frame: int        # ... during these frames
 @export var armour_last_frame: int
+@export var pause_first_frame: int         # late press of the string -> pause_followup (I-21)
+@export var pause_last_frame: int
+@export var pause_followup: StringName
+@export var charge_levels: PackedVector2Array  # frame, power multiplier (I-20)
+@export var charge_skip_frames: int        # part of the startup the hold has already played
+@export var is_plunge: bool                # waits for the ground before its last hit group (I-22)
+@export var absorb_first_frame: int        # swallows one hit (I-24)
+@export var absorb_last_frame: int
+@export var absorb_damage_share: float
 
 class_name HitData extends Resource
 @export var group: int                     # one hit per target per group
@@ -198,6 +207,7 @@ class_name HitData extends Resource
 @export var hitstop_frames: int
 @export var knockback_m: float
 @export var launch_height_m: float
+@export var juggle_weight: float           # Combat Design §6
 @export var feedback: ImpactFeedbackData
 
 class_name HitPathData extends Resource    # capsule in the actor's space, -Z forward
@@ -289,14 +299,15 @@ GDScript has no interfaces; contracts are `@abstract` base classes kept as small
 
 ## 9. AI
 
-- **Regular enemies:** a small state machine (approach, circle, attack, retreat, reaction) plus utility choice of attack. An `AttackTokenService` per arena limits simultaneous attackers.
+- **Regular enemies:** a small state machine (approach, circle, attack, retreat, reaction) plus utility choice of attack. `AttackTokens` in the `CombatContext` limits simultaneous attackers and keeps the line of who is next. `EnemySenses` holds everything an enemy may know, including whether it is on the screen.
+- **Encounters:** an encounter brings in its enemies from bodies prepared before the fight, because creating one during a fight costs milliseconds (K-26).
 - **Bosses:** `PhaseController` → `AttackSelector` → `ActionRunner`, plus `BossMechanic`.
 - **Seeded randomness** per fight, stored in recordings, so a fight can be repeated.
 - Navigation: `NavigationAgent3D` for regular enemies, direct steering inside boss arenas. Path updates at most every 12 ticks per enemy, staggered.
 
-## 10. Services (planned)
+## 10. Services (planned, except saving)
 
-**Save.** JSON in `user://saves/`, with `schema_version` and checksum. Write to a temporary file, check, rotate the old one into a backup, then rename. Loading tries the save, then the backup. Migrations are functions from version N to N+1, each with a stored test file. **Not** `.tres`: resource files can carry scripts and are unsafe as user data. Three slots, plus separate settings.
+**Save.** Built in Phase 3 as plain objects (`SaveSlots`, `SaveStore`), owned by the played room through `FightSession`; tests and benchmarks write nothing. JSON in `user://saves/`, with `schema_version` and checksum. Write to a temporary file, check, rotate the old one into a backup, then rename. Loading tries the save, then the backup. Migrations are functions from version N to N+1, each with a stored test file. **Not** `.tres`: resource files can carry scripts and are unsafe as user data. Three slots, plus separate settings.
 
 **Scenes.** `SceneRouter` loads in threads, shows a loading screen, instantiates, warms up pools and pipelines, fades in. One persistent `Main` scene; levels are its children.
 

@@ -33,7 +33,7 @@ func next() -> StringName:
 
 
 func move(frames: float) -> void:
-	enemy.shift(slide_step(_push, frames), frames)
+	shift(slide_step(_push, frames), frames)
 
 
 func slide_step(push: Vector3, frames: float) -> Vector3:

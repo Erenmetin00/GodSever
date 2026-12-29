@@ -35,3 +35,21 @@ func is_free() -> bool:
 
 
 @abstract func move(frames: float) -> void
+
+
+## Accelerates towards a horizontal speed; falls when there is no ground.
+func walk(speed: Vector3, frames: float) -> void:
+	if enemy.motor.grounded:
+		enemy.motor.run(speed, frames)
+	else:
+		enemy.motor.fly(Vector3.ZERO, frames)
+
+
+## Moves by exactly `offset` this tick; falls when there is no ground.
+func shift(offset: Vector3, frames: float) -> void:
+	var seconds: float = CombatClock.frames_to_seconds(frames)
+	if enemy.motor.grounded:
+		enemy.motor.glide(offset.normalized(), offset.length(), offset.length() / seconds)
+	else:
+		enemy.motor.set_horizontal(offset / seconds)
+		enemy.motor.fly(offset / seconds, frames)
