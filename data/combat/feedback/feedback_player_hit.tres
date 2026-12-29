@@ -5,3 +5,10 @@
 [resource]
 script = ExtResource("1")
 sound = &"player_hit"
+spark_scale = 1.0
+spark_color = Color(0.478, 0.122, 0.239, 1)
+camera_kick_deg = Vector2(0.5, 0.9)
+camera_zoom = 0
+rumble_weak = 0.5
+rumble_strong = 0.7
+rumble_frames = 9.0

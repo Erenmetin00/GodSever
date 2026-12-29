@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/feedback/feedback_director.gd" id="1"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_config.tres" id="2"]
+[ext_resource type="Script" path="res://src/audio/sound_player.gd" id="3"]
+[ext_resource type="Resource" path="res://data/audio/sound_bank.tres" id="4"]
+[ext_resource type="Script" path="res://src/vfx/impact_pool.gd" id="5"]
+
+[node name="FeedbackDirector" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="SoundPlayer" type="Node3D" parent="."]
+script = ExtResource("3")
+bank = ExtResource("4")
+
+[node name="ImpactPool" type="Node3D" parent="."]
+script = ExtResource("5")

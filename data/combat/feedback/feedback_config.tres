@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="FeedbackConfig" format=3]
+
+[ext_resource type="Script" path="res://src/feedback/feedback_config.gd" id="1"]
+[ext_resource type="Script" path="res://src/vfx/impact_style.gd" id="2"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_light.tres" id="p_light"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_guard.tres" id="p_guard"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_guard_break.tres" id="p_guard_break"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_parry.tres" id="p_parry"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_perfect_dodge.tres" id="p_perfect_dodge"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_player_hit.tres" id="p_player_hit"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_light.tres" id="s_light"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_heavy.tres" id="s_heavy"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_aerial.tres" id="s_aerial"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_launcher.tres" id="s_launcher"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_finisher.tres" id="s_finisher"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_guard.tres" id="s_guard"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_guard_break.tres" id="s_guard_break"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_parry.tres" id="s_parry"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_perfect_dodge.tres" id="s_perfect_dodge"]
+[ext_resource type="Resource" path="res://data/combat/feedback/impact_style_player_hit.tres" id="s_player_hit"]
+
+[resource]
+script = ExtResource("1")
+fallback = ExtResource("p_light")
+guard = ExtResource("p_guard")
+guard_break = ExtResource("p_guard_break")
+parry = ExtResource("p_parry")
+perfect_dodge = ExtResource("p_perfect_dodge")
+player_hit = ExtResource("p_player_hit")
+styles = Dictionary[StringName, ExtResource("2")]({
+&"light": ExtResource("s_light"),
+&"heavy": ExtResource("s_heavy"),
+&"aerial": ExtResource("s_aerial"),
+&"launcher": ExtResource("s_launcher"),
+&"finisher": ExtResource("s_finisher"),
+&"guard": ExtResource("s_guard"),
+&"guard_break": ExtResource("s_guard_break"),
+&"parry": ExtResource("s_parry"),
+&"perfect_dodge": ExtResource("s_perfect_dodge"),
+&"player_hit": ExtResource("s_player_hit")
+})
+swing_light = &"swing_light"
+swing_heavy = &"swing_heavy"
+swing_aerial = &"swing_aerial"
+heavy_stagger = 14.0
+telegraphs = Dictionary[int, StringName]({
+0: &"telegraph_normal",
+1: &"telegraph_crushing",
+2: &"telegraph_unparryable",
+3: &"telegraph_clash"
+})
+enemy_death = &"levy_death"
+dash = &"dash"
+jump = &"jump"
+land = &"land"
+guard_up = &"guard_up"
+zoom_frames = 22.0
+max_flashes_per_second = 3
+dimmed_flash = 0.3
+later_hit_scale = 0.6

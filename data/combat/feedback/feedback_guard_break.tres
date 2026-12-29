@@ -5,3 +5,10 @@
 [resource]
 script = ExtResource("1")
 sound = &"guard_break"
+spark_scale = 1.0
+spark_color = Color(0.62, 0.63, 0.67, 1)
+camera_kick_deg = Vector2(-1.0, 0.8)
+camera_zoom = 0
+rumble_weak = 0.7
+rumble_strong = 0.8
+rumble_frames = 14.0

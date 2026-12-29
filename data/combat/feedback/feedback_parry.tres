@@ -5,3 +5,10 @@
 [resource]
 script = ExtResource("1")
 sound = &"parry"
+spark_scale = 1.0
+spark_color = Color(0.949, 0.851, 0.545, 1)
+camera_kick_deg = Vector2(0, 0)
+camera_zoom = 0.04
+rumble_weak = 0.3
+rumble_strong = 1.0
+rumble_frames = 5.0
