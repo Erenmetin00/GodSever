@@ -15,6 +15,8 @@ enum Selection { WEIGHTED, CYCLE }
 @export var broken_health_share: float = 0.0
 @export_group("Reactions")
 @export var get_up_frames: float
+## Standing free for so long without a break clears the juggle weight.
+@export var juggle_clear_frames: float
 ## Hits in the air hold the enemy this long and lift it by air_pop_m.
 @export var air_hold_frames: float
 @export var air_pop_m: float

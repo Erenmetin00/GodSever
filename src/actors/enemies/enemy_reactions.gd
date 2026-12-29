@@ -3,13 +3,16 @@ class_name EnemyReactions extends RefCounted
 ##
 ## The weight counts every hit that keeps the enemy from standing: launches, hits in the air (plan, I-26), and after
 ## a fall also the ones that knock it down again or stop it from getting up. Once it is full nothing holds the enemy
-## any more until it stands. So it always gets up after a limited number of hits.
+## any more until it has stood freely for some time. So it always gets up after a limited number of hits, and then has a
+## moment to act. Clearing the weight at the first free tick would allow launching it again in that very tick.
 
 var juggle := JuggleWeight.new()
 
 var _enemy: Enemy
-## Thrown up or knocked down, and has not stood since.
+## Thrown up or knocked down, and has not stood long enough since.
 var _has_fallen: bool = false
+## Free frames on its feet without a break.
+var _stood_frames: float = 0.0
 
 
 func _init(enemy: Enemy) -> void:
@@ -19,11 +22,13 @@ func _init(enemy: Enemy) -> void:
 func reset() -> void:
 	juggle.clear()
 	_has_fallen = false
+	_stood_frames = 0.0
 
 
-## The enemy is on its feet and free.
-func note_standing() -> void:
-	if _has_fallen or juggle.share() > 0.0:
+## Call in every tick. `is_standing`: on its feet and free to act, an attack included.
+func advance(frames: float, is_standing: bool) -> void:
+	_stood_frames = _stood_frames + frames if is_standing else 0.0
+	if _stood_frames >= _enemy.config.juggle_clear_frames - EnemyState.FRAME_EPSILON:
 		reset()
 
 

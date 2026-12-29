@@ -7,6 +7,7 @@
 script = ExtResource("2_ot3n6")
 max_health = 1000.0
 get_up_frames = 20.0
+juggle_clear_frames = 30.0
 air_hold_frames = 10.0
 air_pop_m = 0.3
 slam_speed = 28.0

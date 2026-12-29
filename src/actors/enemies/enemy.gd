@@ -166,9 +166,8 @@ func decide() -> void:
 		_severed().end(false)
 	if _state.is_finished():
 		_leave_state()
+	_reactions.advance(local_frames, motor.grounded and (_state.is_free() or current_state() == STATE_ATTACK))
 	if _state.is_free():
-		if motor.grounded:
-			_reactions.note_standing()
 		_follow_brain()
 
 

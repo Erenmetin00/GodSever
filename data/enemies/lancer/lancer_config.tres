@@ -28,6 +28,7 @@ max_health = 260.0
 max_poise = 20.0
 broken_health_share = 0.2
 get_up_frames = 20.0
+juggle_clear_frames = 30.0
 air_hold_frames = 10.0
 air_pop_m = 0.3
 slam_speed = 28.0
