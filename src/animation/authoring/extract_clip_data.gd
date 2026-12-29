@@ -15,6 +15,8 @@ const IN_PLACE_M: float = 0.01
 var _model_file: String = CLIPS
 var _paths: PackedStringArray
 var _motions: PackedStringArray
+## Files that were really saved.
+var _written: int = 0
 
 
 func _init() -> void:
@@ -36,7 +38,7 @@ func _run() -> void:
 	for slot: StringName in weapon.actions:
 		problems += _report(sampler, slot, weapon.actions[slot])
 	print("CLIPS RESULT actions=%d problems=%d written=%d" % [
-		weapon.actions.size(), problems, _paths.size() + _motions.size()])
+		weapon.actions.size(), problems, _written])
 	quit(1 if problems > 0 else 0)
 
 
@@ -84,13 +86,27 @@ func _report(sampler: ClipSampler, slot: StringName, action: ActionData) -> int:
 	else:
 		line += "clip stands in place"
 	print(line)
+	return findings.size() + _write(sampler, slot, action, travel if moves else PackedFloat32Array())
+
+
+## Number of problems. `travel` is empty if the clip stands in place.
+func _write(sampler: ClipSampler, slot: StringName, action: ActionData, travel: PackedFloat32Array) -> int:
+	var problems: int = 0
+	var parts: PackedStringArray = []
 	if String(slot) in _paths:
 		action.path = sampler.hit_path(action.animation, action.path)
-	if String(slot) in _motions:
-		if not moves:
-			print("CLIPS PROBLEM %s: no motion to write, the clip stands in place" % slot)
-			return findings.size() + 1
+		parts.append("path")
+	if String(slot) in _motions and travel.is_empty():
+		print("CLIPS PROBLEM %s: no motion to write, the clip stands in place" % slot)
+		problems += 1
+	elif String(slot) in _motions:
 		action.motion_keys = ClipAudit.motion_keys(travel)
-	if String(slot) in _paths or String(slot) in _motions:
-		print("CLIPS WRITTEN %s %s" % [action.resource_path, error_string(ResourceSaver.save(action))])
-	return findings.size()
+		parts.append("motion")
+	if parts.is_empty():
+		return problems
+	var error: Error = ResourceSaver.save(action)
+	print("CLIPS WRITTEN %s of %s: %s" % [" and ".join(parts), action.resource_path, error_string(error)])
+	if error != OK:
+		return problems + 1
+	_written += 1
+	return problems
