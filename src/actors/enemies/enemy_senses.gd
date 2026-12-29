@@ -19,6 +19,18 @@ var has_turn: bool = true
 var side_to_view: float = 0.0
 
 
+## Actors that left the arena are never kept. Null if there is none.
+static func nearest_opponent(enemy: Enemy) -> CombatActor:
+	var nearest: CombatActor = null
+	if enemy.context == null:
+		return null
+	for other: CombatActor in enemy.context.opponents_of(enemy):
+		if nearest == null or (enemy.global_position.distance_squared_to(other.global_position)
+				< enemy.global_position.distance_squared_to(nearest.global_position)):
+			nearest = other
+	return nearest
+
+
 func observe(enemy: Enemy) -> void:
 	has_target = enemy.target != null
 	distance_to_home_m = enemy.to_home().length()

@@ -45,4 +45,4 @@ func is_attacker_here() -> bool:
 
 
 func move(frames: float) -> void:
-	enemy.walk(Vector3.ZERO, frames)
+	walk(Vector3.ZERO, frames)

@@ -31,6 +31,8 @@ var _flashes: FlashLimiter
 var _cues: ActionCues
 var _player_cues: PlayerCues
 var _telegraphs: Dictionary[CombatActor, TelegraphView] = {}
+## Made before the fight and used again: making one costs a noticeable part of a tick.
+var _spare_telegraphs: Array[TelegraphView] = []
 ## Strongest profile since the last rendered frame.
 var _pending: ImpactFeedbackData
 var _pending_kick: Vector2 = Vector2.ZERO
@@ -44,6 +46,8 @@ func _ready() -> void:
 	_cues = ActionCues.new(config, _sounds)
 	_player_cues = PlayerCues.new(config, _sounds)
 	_player_cues.happened.connect(_on_player_event)
+	for i: int in config.spare_telegraphs:
+		_spare_telegraphs.append(_new_telegraph())
 
 
 ## Call after adding this node to the tree. `camera_rig` and `listener` may be null. Binding again replaces the old one.
@@ -203,18 +207,24 @@ func _on_action_started(actor: CombatActor, action: ActionData) -> void:
 func _on_actor_added(actor: CombatActor) -> void:
 	if not _is_enemy(actor) or actor in _telegraphs:
 		return
-	var view: TelegraphView = TELEGRAPH_SCENE.instantiate()
+	var view: TelegraphView = _new_telegraph() if _spare_telegraphs.is_empty() else _spare_telegraphs.pop_back()
 	view.setup(actor)
-	add_child(view)
 	_telegraphs[actor] = view
 	actor.died.connect(_on_enemy_died.bind(actor))
+
+
+func _new_telegraph() -> TelegraphView:
+	var view: TelegraphView = TELEGRAPH_SCENE.instantiate()
+	add_child(view)
+	return view
 
 
 func _on_actor_removed(actor: CombatActor) -> void:
 	_cues.forget(actor)
 	if actor not in _telegraphs:
 		return
-	_telegraphs[actor].queue_free()
+	_telegraphs[actor].setup(null)
+	_spare_telegraphs.append(_telegraphs[actor])
 	_telegraphs.erase(actor)
 	actor.died.disconnect(_on_enemy_died)
 

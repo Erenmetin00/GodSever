@@ -13,4 +13,4 @@ func is_free() -> bool:
 func move(frames: float) -> void:
 	var direction: Vector3 = enemy.to_target().normalized()
 	enemy.motor.face(direction, frames)
-	enemy.walk(direction * enemy.movement.run_speed, frames)
+	walk(direction * enemy.movement.run_speed, frames)

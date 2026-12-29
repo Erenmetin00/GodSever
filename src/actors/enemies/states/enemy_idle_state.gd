@@ -11,7 +11,7 @@ func is_free() -> bool:
 
 
 func move(frames: float) -> void:
-	enemy.walk(Vector3.ZERO, frames)
+	walk(Vector3.ZERO, frames)
 	if enemy.target != null and not enemy.config.attacks.is_empty():
 		enemy.motor.face(enemy.to_target(), frames)
 	elif enemy.config.is_stationary:
