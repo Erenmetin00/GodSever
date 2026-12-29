@@ -87,3 +87,13 @@ func test_leaving_actor_is_forgotten() -> void:
 	director.remove_actor(foe)
 	assert_eq(director.context.opponents_of(kael).size(), 0)
 	assert_null(foe.context)
+
+
+func test_a_removed_actor_leaves_nothing_behind_and_may_return() -> void:
+	director.context.tokens.acquire(foe)
+	director.remove_actor(foe)
+	assert_eq(director.context.tokens.count(), 0)
+	director.add_actor(foe)
+	assert_eq(foe.tree_exiting.get_connections().filter(
+			func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == director).size(), 1)
+	assert_eq(get_errors().size(), 0)
