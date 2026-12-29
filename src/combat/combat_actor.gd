@@ -90,6 +90,11 @@ func begin_sever(_by: CombatActor) -> void:
 	pass
 
 
+## Asked by the attacker after begin_sever() and in every tick; false = not taken, released or gone.
+func is_severed_by(_by: CombatActor) -> bool:
+	return false
+
+
 ## `is_completed` false = the attacker was stopped, the victim goes on.
 func end_sever(_by: CombatActor, _is_completed: bool) -> void:
 	pass

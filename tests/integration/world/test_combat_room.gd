@@ -35,7 +35,7 @@ func _place_before(enemy: Enemy, distance_m: float) -> void:
 
 func test_everyone_fights_in_the_same_arena() -> void:
 	assert_eq(room.director.context.actors.size(), 4, "Kael, two dummies and a Levy")
-	assert_eq(room.player.weapon.actions.size(), 10)
+	assert_eq(room.player.weapon.actions.size(), 16)
 
 
 func test_a_mouse_click_hits_the_training_dummy() -> void:
@@ -128,6 +128,33 @@ func test_an_emptied_room_keeps_running() -> void:
 	room.restart()
 	await wait_physics_frames(5)
 	assert_false(room.player.is_dead())
+
+
+func test_heavies_at_a_broken_levy_end_in_a_sever() -> void:
+	watch_signals(room.director.context)
+	room.levy.health.take(150.0)
+	await _place_before(room.levy, 2.0)
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_F
+		event.keycode = KEY_F
+		event.pressed = pressed
+		Input.parse_input_event(event)
+	await wait_physics_frames(10)
+	assert_eq(room.player.current_state(), Player.STATE_SEVER)
+	assert_true(room.camera_rig.shot.is_running())
+	await wait_physics_frames(100)
+	assert_signal_emitted_with_parameters(room.director.context, "severed", [room.player, room.levy])
+	assert_true(room.levy.is_dead())
+	assert_gt(room.session.defiance.points, 0.0)
+	assert_false(room.camera_rig.shot.is_running())
+
+
+func test_a_room_that_is_not_played_saves_nothing() -> void:
+	var before: String = FileAccess.get_md5("user://saves/slot_1.json")
+	room.encounters.encounter_completed.emit(&"levies")
+	assert_true(room.session.progress.has_completed(&"levies"))
+	assert_eq(FileAccess.get_md5("user://saves/slot_1.json"), before)
 
 
 func _press_space() -> void:

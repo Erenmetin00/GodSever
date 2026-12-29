@@ -7,6 +7,8 @@ const int SLASH = 1;
 const int SHIELD_EDGE = 2;
 const int STAR_RING = 3;
 const int RING = 4;
+const int LATCH = 5;
+const int CUT_RING = 6;
 
 uniform float brightness = 0.6;
 
@@ -54,7 +56,30 @@ void fragment() {
 		arms = max(arms, max(0.0, 0.02 / (abs(p.y) + 0.02) - abs(p.x) * 0.9));
 		mask = max(mask, clamp(arms * 2.4, 0.0, 1.0) * (1.0 - smoothstep(0.15, 0.4, age)));
 	} else if (shape == RING) {
-		mask = ring(r, mix(0.96, 0.55, age * age), 0.022) * (1.0 - age * age);
+		// Time that runs out: a bow around the body, open at the top, shrinks towards its foot as long as the attacker
+		// is slowed. Open and thick at the foot, so it is never taken for the closed ring of a clash.
+		float angle = abs(atan(p.x, p.y)) / PI;
+		float length_now = 0.86 * (1.0 - age);
+		float thick = mix(0.085, 0.02, clamp(angle / 0.86, 0.0, 1.0)) * (1.0 + 0.45 * (1.0 - smoothstep(0.0, 0.12, age)));
+		mask = 1.0 - smoothstep(thick * 0.75, thick, abs(r - 0.85));
+		mask *= 1.0 - smoothstep(length_now - 0.02, length_now + 0.005, angle);
+	} else if (shape == LATCH) {
+		// Two brackets that snap together around the blade: the level is locked in.
+		float open = mix(0.34, 0.0, smoothstep(0.0, 0.25, age));
+		float edge = abs(p.x) - open + abs(p.y);
+		mask = (1.0 - smoothstep(0.05, 0.09, abs(edge - 0.6))) * step(open * 0.6, abs(p.x)) * (1.0 - age * age);
+	} else if (shape == CUT_RING) {
+		// A closed bond that is cut from corner to corner; its halves slip along the cut.
+		vec2 along = normalize(vec2(1.0, 0.75));
+		float side = sign(dot(p, vec2(-along.y, along.x)));
+		float slip = 1.0 - pow(1.0 - age, 3.0);
+		vec2 q = p - along * side * slip * 0.16 - vec2(-along.y, along.x) * side * slip * 0.05;
+		float still_there = step(0.0, side * dot(q, vec2(-along.y, along.x)) - 0.02);
+		mask = ring(length(q), 0.66, 0.05 * (1.0 - age * 0.6)) * still_there * (1.0 - age * age);
+		// The cut itself only lives in the first frames.
+		float across = abs(dot(p, vec2(-along.y, along.x)));
+		float reach = 1.0 - smoothstep(0.75, 1.0, abs(dot(p, along)));
+		mask = max(mask, (1.0 - smoothstep(0.012, 0.03, across)) * reach * (1.0 - smoothstep(0.1, 0.3, age)));
 	}
 	ALBEDO = tint.rgb * brightness;
 	ALPHA = clamp(mask, 0.0, 1.0) * tint.a;

@@ -21,6 +21,7 @@ static func check(action: ActionData) -> Array[String]:
 	findings.append_array(check_hits(action))
 	findings.append_array(check_motion(action.motion_keys))
 	findings.append_array(check_armour(action))
+	findings.append_array(FieldRules.check(action))
 	if action.path != null:
 		findings.append_array(check_path(action.path, action.total_frames()))
 	elif not action.hits.is_empty():

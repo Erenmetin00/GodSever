@@ -5,6 +5,7 @@ var calls: Array[String] = []
 var frames: float = 0.0
 var armour: HitData.Reaction = HitData.Reaction.NONE
 var riposte: bool = false
+var absorb: float = 1.0
 
 
 func begin_dodge(is_air: bool, has_iframes: bool) -> void:
@@ -29,6 +30,16 @@ func advance(advanced: float) -> void:
 
 func set_armour(value: HitData.Reaction) -> void:
 	armour = value
+
+
+func set_absorb(share: float) -> void:
+	absorb = share
+	calls.append("absorb %.1f" % share)
+
+
+func set_invulnerable(value: bool) -> void:
+	super(value)
+	calls.append("invulnerable %s" % value)
 
 
 ## The real one ends the guard by itself after a guard break; only calls of the player are of interest here.

@@ -46,7 +46,16 @@ func can_attack() -> bool:
 	return true
 
 
-## Everything but attacks, which also depend on the weapon.
+func can_use_art() -> bool:
+	return can_attack()
+
+
+## The design gives Sever no cancel rule of its own; it follows the one for weapon arts.
+func can_sever() -> bool:
+	return player.motor.grounded and can_use_art()
+
+
+## Everything but attacks and Sever, which also depend on the weapon or a victim.
 func legal_actions() -> Array[StringName]:
 	var legal: Array[StringName] = []
 	if can_dash():

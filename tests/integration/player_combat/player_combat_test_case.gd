@@ -14,6 +14,7 @@ func setup_combat(hz: int = 60, at: Vector3 = Vector3.ZERO, with_floor: bool = t
 	if with_floor:
 		add_floor()
 	director = CombatDirector.new()
+	director.defense_config = load("res://data/combat/defense_config.tres")
 	add_child_autofree(director)
 	player = PLAYER_SCENE.instantiate()
 	var config: DefenseConfig = (player.get_node("DefenseComponent") as DefenseComponent).config
@@ -36,6 +37,7 @@ func add_enemy(at: Vector3) -> DummyActor:
 	var enemy: DummyActor = DummyActor.create(player.config)
 	enemy.position = at
 	add_child_autofree(enemy)
+	enemy.defense.config = director.defense_config
 	director.add_actor(enemy)
 	return enemy
 

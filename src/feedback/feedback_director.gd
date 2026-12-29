@@ -6,8 +6,6 @@ class_name FeedbackDirector extends Node3D
 ## several contacts at once only the strongest may move them.
 
 const TELEGRAPH_SCENE: PackedScene = preload("res://scenes/vfx/telegraph_view.tscn")
-## State of the player in which a raised guard is heard.
-const GUARD_STATE: StringName = &"guard"
 
 @export var config: FeedbackConfig
 
@@ -27,9 +25,11 @@ var rumble_output: Callable:
 var _context: CombatContext
 var _camera_rig: CameraRig
 var _listener: CombatActor
+var _defiance: Defiance
 var _rumble := Rumble.new()
 var _flashes: FlashLimiter
 var _cues: ActionCues
+var _player_cues: PlayerCues
 var _telegraphs: Dictionary[CombatActor, TelegraphView] = {}
 ## Strongest profile since the last rendered frame.
 var _pending: ImpactFeedbackData
@@ -42,6 +42,8 @@ var _pending_kick: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	_flashes = FlashLimiter.new(config.max_flashes_per_second)
 	_cues = ActionCues.new(config, _sounds)
+	_player_cues = PlayerCues.new(config, _sounds)
+	_player_cues.happened.connect(_on_player_event)
 
 
 ## Call after adding this node to the tree. `camera_rig` and `listener` may be null. Binding again replaces the old one.
@@ -54,10 +56,19 @@ func bind(context: CombatContext, camera_rig: CameraRig, listener: CombatActor) 
 	context.action_started.connect(_on_action_started)
 	context.actor_added.connect(_on_actor_added)
 	context.actor_removed.connect(_on_actor_removed)
+	context.severed.connect(_on_severed)
 	for actor: CombatActor in context.actors:
 		_on_actor_added(actor)
-	for link: Array in _listener_links():
-		listener.connect(link[0], link[1])
+	_player_cues.bind(listener)
+
+
+## Optional: a sound for every rank that is reached. Null ends it.
+func bind_defiance(defiance: Defiance) -> void:
+	if _defiance != null:
+		_defiance.rank_changed.disconnect(_on_rank_changed)
+	_defiance = defiance
+	if defiance != null:
+		defiance.rank_changed.connect(_on_rank_changed)
 
 
 func unbind() -> void:
@@ -67,11 +78,10 @@ func unbind() -> void:
 	_context.action_started.disconnect(_on_action_started)
 	_context.actor_added.disconnect(_on_actor_added)
 	_context.actor_removed.disconnect(_on_actor_removed)
+	_context.severed.disconnect(_on_severed)
 	for actor: CombatActor in _telegraphs.keys():
 		_on_actor_removed(actor)
-	for link: Array in _listener_links():
-		if _listener.is_connected(link[0], link[1]):
-			_listener.disconnect(link[0], link[1])
+	_player_cues.bind(null)
 	_context = null
 	_listener = null
 
@@ -84,7 +94,7 @@ func _process(delta: float) -> void:
 		return
 	if is_instance_valid(_camera_rig) and settings.camera_motion > 0.0:
 		_camera_rig.add_kick(_pending_kick * settings.camera_motion)
-		_camera_rig.add_zoom(_pending.camera_zoom * settings.camera_motion, config.zoom_frames)
+		_camera_rig.add_zoom(_pending.camera_zoom * settings.camera_motion, config.zoom_frames_of(_pending))
 	_rumble.start(_pending, settings.rumble)
 	_pending = null
 
@@ -94,32 +104,75 @@ func _on_hit_resolved(event: HitEvent) -> void:
 	var profile: ImpactFeedbackData = config.profile_for(event, is_on_listener)
 	if profile == null:
 		return
-	_sounds.volume = settings.sound
-	_sounds.play(profile.sound, event.position)
-	_show_impact(event, profile)
+	_play(profile.sound, event.position)
+	_show_hit(event, profile)
 	# Combat Design 6.2: later hits of one action move neither camera nor gamepad.
 	var is_involved: bool = is_on_listener or event.attacker == _listener
 	if is_involved and not event.request.is_later_hit:
 		_remember_strongest(profile, event.direction)
 
 
-func _show_impact(event: HitEvent, profile: ImpactFeedbackData) -> void:
-	var style: ImpactStyle = config.styles.get(profile.sound)
-	if style == null:
+## The victim is still there: it dies in the same tick and lies on the ground for a while.
+func _on_severed(attacker: CombatActor, victim: CombatActor) -> void:
+	var profile: ImpactFeedbackData = config.sever_hit
+	if profile == null:
 		return
-	var size: float = profile.spark_scale * (config.later_hit_scale if event.request.is_later_hit else 1.0)
-	var brightness: float = settings.flashes
-	if brightness > 0.0 and not _flashes.request():
-		brightness *= config.dimmed_flash
+	var place: Vector3 = victim.global_position + Vector3.UP * PlayerCues.CHEST_M
+	var direction: Vector3 = (victim.global_position - attacker.global_position).normalized() + Vector3.DOWN * 0.5
+	_play(profile.sound, place)
+	var brightness: float = _show_impact(profile, place, direction, _ground_below(victim))
+	_flash_body(victim, profile, brightness)
+	if attacker == _listener:
+		_remember_strongest(profile, direction)
+
+
+func _on_player_event(profile: ImpactFeedbackData, place: Vector3, direction: Vector3, ground_y: float) -> void:
+	_play(profile.sound, place)
+	_show_impact(profile, place, direction, ground_y)
+	_remember_strongest(profile, direction)
+
+
+func _on_rank_changed(previous: int, current: int) -> void:
+	if current > previous and is_instance_valid(_listener):
+		_play(config.rank_up, _listener.global_position + Vector3.UP * PlayerCues.CHEST_M)
+
+
+func _play(sound: StringName, place: Vector3) -> void:
+	_sounds.volume = settings.sound
+	_sounds.play(sound, place)
+
+
+func _show_hit(event: HitEvent, profile: ImpactFeedbackData) -> void:
 	var defender: CombatActor = event.defender
-	var is_standing: bool = defender.motor == null or defender.motor.grounded
 	var is_dodge: bool = event.result.outcome == HitResult.Outcome.PERFECT_DODGE
 	var place: Vector3 = defender.global_position + Vector3.UP * 0.95 if is_dodge else event.position
-	_impacts.play(style, place, _spark_direction(event), profile.spark_color, size, brightness,
-			defender.global_position.y if is_standing else NAN)
-	var body: ActorBodyView = _body_view_of(defender)
-	if body != null and style.body_flash * brightness > 0.0:
+	var share: float = config.later_hit_scale if event.request.is_later_hit else 1.0
+	var brightness: float = _show_impact(profile, place, _spark_direction(event), _ground_below(defender), share)
+	_flash_body(defender, profile, brightness)
+
+
+## Returns the brightness that the limits for flashes allow. Looks without a bright moment do not use them up.
+func _show_impact(profile: ImpactFeedbackData, place: Vector3, direction: Vector3, ground_y: float,
+		share: float = 1.0) -> float:
+	var style: ImpactStyle = config.styles.get(profile.sound)
+	if style == null:
+		return 0.0
+	var brightness: float = settings.flashes
+	if brightness > 0.0 and style.core != ImpactStyle.Core.NONE and not _flashes.request():
+		brightness *= config.dimmed_flash
+	_impacts.play(style, place, direction, profile.spark_color, profile.spark_scale * share, brightness, ground_y)
+	return brightness
+
+
+func _flash_body(actor: CombatActor, profile: ImpactFeedbackData, brightness: float) -> void:
+	var style: ImpactStyle = config.styles.get(profile.sound)
+	var body: ActorBodyView = _body_view_of(actor)
+	if style != null and body != null and style.body_flash * brightness > 0.0:
 		body.flash(style.body_flash * brightness)
+
+
+func _ground_below(actor: CombatActor) -> float:
+	return actor.global_position.y if actor.motor == null or actor.motor.grounded else NAN
 
 
 ## Along the weapon; a blocked blow throws its sparks back at the attacker.
@@ -179,31 +232,3 @@ func _body_view_of(actor: CombatActor) -> ActorBodyView:
 		if node is ActorBodyView:
 			return node
 	return null
-
-
-## Movement sounds. Signals the listener does not have are left out.
-func _listener_links() -> Array[Array]:
-	if not is_instance_valid(_listener):
-		return []
-	var links: Array[Array] = [
-		[&"jumped", _on_jumped], [&"landed", _on_landed],
-		[&"dash_started", _on_dash_started], [&"state_changed", _on_state_changed],
-	]
-	return links.filter(func(link: Array) -> bool: return _listener.has_signal(link[0]))
-
-
-func _on_jumped(_is_air_jump: bool) -> void:
-	_sounds.play(config.jump, _listener.global_position)
-
-
-func _on_landed() -> void:
-	_sounds.play(config.land, _listener.global_position)
-
-
-func _on_dash_started(_is_air_dash: bool) -> void:
-	_sounds.play(config.dash, _listener.global_position)
-
-
-func _on_state_changed(_previous: StringName, current: StringName) -> void:
-	if current == GUARD_STATE:
-		_sounds.play(config.guard_up, _listener.global_position + Vector3.UP)

@@ -36,6 +36,12 @@ func test_impact_frame_of_hits_lasts_1_to_3_frames() -> void:
 			assert_between(style.core_frames, 1.0, 3.0, id)
 
 
+## The bow around Kael runs out exactly when the attacker is fast again.
+func test_the_perfect_dodge_shows_how_long_the_slow_lasts() -> void:
+	var defense: DefenseConfig = load("res://data/combat/defense_config.tres")
+	assert_eq(CONFIG.styles[&"perfect_dodge"].core_frames, defense.perfect_dodge_slow_frames)
+
+
 func test_effects_stay_below_the_brightness_of_telegraphs() -> void:
 	for id: String in PLAYER_SHADERS:
 		var shader: Shader = load("res://assets/vfx/%s.gdshader" % id)
@@ -45,7 +51,8 @@ func test_effects_stay_below_the_brightness_of_telegraphs() -> void:
 
 
 func test_reserved_colours_are_not_used_by_effects() -> void:
-	for profile: String in ["light", "heavy", "aerial", "launcher", "finisher", "guard", "guard_break", "parry", "perfect_dodge", "player_hit"]:
+	for profile: String in ["light", "heavy", "aerial", "launcher", "finisher", "guard", "guard_break", "parry", "perfect_dodge", "player_hit",
+			"charge_low", "charge_full", "plunge_land", "sever_start", "sever_hit", "absorb", "shield", "shield_break"]:
 		var color: Color = _profile(profile).spark_color
 		for danger: Color in TELEGRAPH.colors.values():
 			var distance: float = Vector3(color.r - danger.r, color.g - danger.g, color.b - danger.b).length()
@@ -66,7 +73,7 @@ func test_sounds_are_complete() -> void:
 func test_every_sound_named_in_the_config_exists() -> void:
 	var ids: Array = CONFIG.telegraphs.values()
 	ids.append_array([CONFIG.swing_light, CONFIG.swing_heavy, CONFIG.swing_aerial, CONFIG.enemy_death,
-			CONFIG.dash, CONFIG.jump, CONFIG.land, CONFIG.guard_up])
+			CONFIG.dash, CONFIG.jump, CONFIG.land, CONFIG.guard_up, CONFIG.rank_up])
 	for id: StringName in ids:
 		assert_not_null(BANK.find(id), id)
 	for id: StringName in CONFIG.telegraphs.values():

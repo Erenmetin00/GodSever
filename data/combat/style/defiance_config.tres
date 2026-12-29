@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="DefianceConfig" format=3]
+
+[ext_resource type="Script" path="res://src/combat/style/defiance_config.gd" id="1"]
+[ext_resource type="Script" path="res://src/combat/style/defiance_rank.gd" id="2"]
+
+[sub_resource type="Resource" id="bound"]
+script = ExtResource("2")
+id = &"bound"
+name_key = &"DEFIANCE_RANK_BOUND"
+points = 0.0
+decay_per_second = 0.0
+ichor_mult = 1.0
+
+[sub_resource type="Resource" id="restless"]
+script = ExtResource("2")
+id = &"restless"
+name_key = &"DEFIANCE_RANK_RESTLESS"
+points = 150.0
+decay_per_second = 10.0
+ichor_mult = 1.1
+
+[sub_resource type="Resource" id="defiant"]
+script = ExtResource("2")
+id = &"defiant"
+name_key = &"DEFIANCE_RANK_DEFIANT"
+points = 350.0
+decay_per_second = 15.0
+ichor_mult = 1.2
+
+[sub_resource type="Resource" id="unchained"]
+script = ExtResource("2")
+id = &"unchained"
+name_key = &"DEFIANCE_RANK_UNCHAINED"
+points = 600.0
+decay_per_second = 20.0
+ichor_mult = 1.3
+
+[sub_resource type="Resource" id="heretic"]
+script = ExtResource("2")
+id = &"heretic"
+name_key = &"DEFIANCE_RANK_HERETIC"
+points = 900.0
+decay_per_second = 28.0
+ichor_mult = 1.4
+
+[sub_resource type="Resource" id="godsever"]
+script = ExtResource("2")
+id = &"godsever"
+name_key = &"DEFIANCE_RANK_GODSEVER"
+points = 1300.0
+decay_per_second = 36.0
+ichor_mult = 1.5
+
+[resource]
+script = ExtResource("1")
+ranks = Array[ExtResource("2")]([SubResource("bound"), SubResource("restless"), SubResource("defiant"), SubResource("unchained"), SubResource("heretic"), SubResource("godsever")])
+points = Dictionary[StringName, float]({
+&"light": 10.0,
+&"heavy": 20.0,
+&"launcher": 25.0,
+&"aerial": 15.0,
+&"weapon_art": 30.0,
+&"essence": 35.0,
+&"switch_in": 30.0,
+&"perfect_dodge": 40.0,
+&"perfect_parry": 50.0,
+&"sever": 60.0,
+&"resonance": 50.0
+})
+kind_of_slot = Dictionary[StringName, StringName]({
+&"wa": &"weapon_art",
+&"sw": &"switch_in"
+})
+max_points = 1500.0
+freshness = PackedFloat32Array(1, 0.6, 0.3, 0.1)
+freshness_window = 8
+rank_hold_frames = 120.0
+attackable_range_m = 25.0

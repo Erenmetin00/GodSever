@@ -47,6 +47,47 @@ static func launcher() -> ActionData:
 	result.hits[0].reaction = HitData.Reaction.LAUNCH
 	result.hits[0].launch_height_m = 3.2
 	result.hits[0].hitstop_frames = 7
+	result.hits[0].juggle_weight = 25.0
+	return result
+
+
+## Two groups: the fall and the landing. The blade is still from frame 17 on.
+static func plunge() -> ActionData:
+	var result: ActionData = action(&"gs_ah", [14, 8, 34], ActionData.FINISHER, 28.0, 8.0)
+	result.is_air = true
+	result.is_plunge = true
+	result.motion_keys = [Vector2.ZERO, Vector2(16, 1.0)]
+	result.hits[0].last_frame = 19
+	var landing: HitData = hit(20, 22, 64.0, 18.0)
+	landing.group = 1
+	result.hits.append(landing)
+	result.path.frames = [0.0, 17.0, 19.0, 56.0]
+	result.path.grips = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
+	result.path.directions = [Vector3.RIGHT, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
+	return result
+
+
+static func charged() -> ActionData:
+	var result: ActionData = action(&"gs_hc", [40, 6, 40], ActionData.FINISHER, 150.0, 40.0)
+	result.charge_skip_frames = 20
+	result.charge_levels = [Vector2(20, 1.0), Vector2(45, 1.6)]
+	return result
+
+
+static func absorbing() -> ActionData:
+	var result: ActionData = action(&"gs_wa", [6, 20, 30], ActionData.FINISHER, 80.0, 20.0)
+	result.hits[0].first_frame = 22
+	result.absorb_first_frame = 1
+	result.absorb_last_frame = 20
+	result.absorb_damage_share = 0.5
+	return result
+
+
+static func pausing() -> ActionData:
+	var result: ActionData = action(&"gs_l2", [11, 4, 22], 21, 46.0, 8.0)
+	result.pause_followup = &"gs_pl"
+	result.pause_first_frame = 14
+	result.pause_last_frame = 30
 	return result
 
 

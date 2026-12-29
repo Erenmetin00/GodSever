@@ -6,6 +6,13 @@ enum Selection { WEIGHTED, CYCLE }
 @export var max_health: float
 ## Only used when the scene has a PoiseComponent.
 @export var max_poise: float = 0.0
+## Only used when the scene has a GuardValueComponent.
+@export var max_guard: float = 0.0
+@export var guard_break_frames: float = 0.0
+## The shield covers attackers up to this far off the facing, to either side.
+@export var shield_half_angle_deg: float = 0.0
+## Broken from this share of the health on (Combat Design 8). 0 = never, for dummies.
+@export var broken_health_share: float = 0.0
 @export_group("Reactions")
 @export var get_up_frames: float
 ## Hits in the air hold the enemy this long and lift it by air_pop_m.
@@ -32,6 +39,8 @@ enum Selection { WEIGHTED, CYCLE }
 @export var pause_after_hit_frames: float
 ## An attack starts only when the target is at most this far off the facing.
 @export var attack_angle_deg: float
+## Faster than this straight away from the enemy counts as a retreat.
+@export var retreat_mps: float = 0.0
 @export_group("Practice")
 ## Fights from its place and walks back to it when pushed away.
 @export var is_stationary: bool = false

@@ -9,6 +9,10 @@ var _keeps_facing: bool = false
 var _hold_left: float = 0.0
 var _is_riposte: bool = false
 var _launches: Array[HitEvent] = []
+var _press: BufferedInput
+var _charge_mult: float = 1.0
+var _is_absorbing: bool = false
+var _fallen_frames: float = 0.0
 
 
 func id() -> StringName:
@@ -16,10 +20,16 @@ func id() -> StringName:
 
 
 ## Called for every attack, also when a string continues without leaving the state. The runner has already started.
-func begin(press: BufferedInput, is_riposte: bool) -> void:
+func begin(press: BufferedInput, is_riposte: bool, charge_mult: float = 1.0) -> void:
+	var action: ActionData = player.runner.action
+	_press = press
+	_charge_mult = charge_mult
 	_start_yaw = player.rotation.y
 	_keeps_facing = press.direction == BufferedInput.Direction.BACK
-	_hold_left = player.runner.action.air_hold_frames
+	# A plunge hangs for its whole startup, whatever is left of it.
+	_hold_left = action.startup_frames - player.runner.elapsed if action.is_plunge else float(action.air_hold_frames)
+	_fallen_frames = 0.0
+	_end_absorb()
 	_is_riposte = is_riposte
 	_launches = []
 
@@ -27,6 +37,16 @@ func begin(press: BufferedInput, is_riposte: bool) -> void:
 func exit(_intent: PlayerIntent) -> void:
 	player.runner.cancel()
 	player.defense.set_armour(HitData.Reaction.NONE)
+	_end_absorb()
+
+
+## The press that started the running attack; tells whether its button is still down.
+func press() -> BufferedInput:
+	return _press
+
+
+func charge_mult() -> float:
+	return _charge_mult
 
 
 func is_riposte() -> bool:
@@ -49,7 +69,10 @@ func successful_launch() -> HitEvent:
 
 
 func is_finished() -> bool:
-	return not player.runner.is_running() or player.runner.is_complete()
+	if not player.runner.is_running() or player.runner.is_complete():
+		return true
+	# Out of the world there is no landing.
+	return _fallen_frames >= player.combat_config.plunge_max_fall_frames - ActionRunner.EPSILON
 
 
 func can_jump() -> bool:
@@ -68,29 +91,55 @@ func can_attack() -> bool:
 	return player.runner.can_cancel(ActionRunner.Cancel.ATTACK)
 
 
+func can_use_art() -> bool:
+	return player.runner.can_cancel(ActionRunner.Cancel.ART)
+
+
 func move(intent: PlayerIntent, frames: float) -> void:
 	var runner: ActionRunner = player.runner
 	var config: PlayerCombatConfig = player.combat_config
 	runner.advance(frames)
 	_update_armour()
+	_update_absorb()
 	if runner.phase() == ActionRunner.Phase.STARTUP:
 		_turn(intent, frames)
 	var action: ActionData = runner.action
 	var step: float = action.motion_at(runner.elapsed) - action.motion_at(runner.previous_elapsed)
+	if runner.is_waiting_for_ground():
+		step = 0.0
 	var brake_frames: float = config.air_attack_brake_frames if action.is_air else config.attack_brake_frames
 	var offset: Vector3 = player.motor.brake(brake_frames, frames) - player.global_basis.z * step
 	offset = player.motor.stop_at_ledge(_stop_at_enemies(offset), config.ledge_margin_m)
-	player.motor.carry(offset, _fall_frames(frames))
+	var fall: float = _fall_frames(frames)
+	if action.is_plunge and not runner.has_landed():
+		_plunge(offset, fall)
+	else:
+		player.motor.carry(offset, fall)
 
 
-## Landing ends an aerial attack; losing the ground ends one that needs it.
+## Landing ends an aerial attack; losing the ground ends one that needs it. A plunge goes on in both cases.
 func after_contact() -> StringName:
+	if player.runner.action.is_plunge:
+		return id()
 	return id() if player.runner.action.is_air != player.motor.grounded else player.locomotion_state()
 
 
-## Up to the turn limit, towards the lock or else the stick. The limit counts from the start of the attack.
+func _plunge(offset: Vector3, fall: float) -> void:
+	if fall > 0.0 and not player.motor.grounded:
+		player.motor.plunge(offset, player.combat_config.plunge_fall_speed, fall)
+		_fallen_frames += fall
+	else:
+		player.motor.carry(offset, fall)
+	if player.motor.grounded and player.runner.phase() != ActionRunner.Phase.STARTUP:
+		player.runner.land()
+		player.plunge_landed.emit()
+
+
+## Up to the turn limit, towards the lock, else the soft target, else the stick. The limit counts from the start of the attack.
 func _turn(intent: PlayerIntent, frames: float) -> void:
 	var wanted: Vector3 = intent.lock_direction
+	if wanted.is_zero_approx():
+		wanted = intent.aim_direction
 	if wanted.is_zero_approx():
 		# Back selected the launcher; it does not mean "turn around".
 		wanted = Vector3.ZERO if _keeps_facing else intent.move_world()
@@ -106,6 +155,24 @@ func _update_armour() -> void:
 	var frame: int = player.runner.frame()
 	var is_armoured: bool = frame >= action.armour_first_frame and frame <= action.armour_last_frame
 	player.defense.set_armour(action.armour if is_armoured else HitData.Reaction.NONE)
+
+
+## The stance swallows one hit. DefenseComponent ends it with that hit, so it is raised only once.
+func _update_absorb() -> void:
+	var action: ActionData = player.runner.action
+	var frame: int = player.runner.frame()
+	var is_due: bool = frame >= action.absorb_first_frame and frame <= action.absorb_last_frame
+	if is_due and not _is_absorbing:
+		_is_absorbing = true
+		player.defense.set_absorb(action.absorb_damage_share)
+	elif not is_due:
+		_end_absorb()
+
+
+func _end_absorb() -> void:
+	if _is_absorbing:
+		_is_absorbing = false
+		player.defense.set_absorb(1.0)
 
 
 ## Height is held first; gravity gets what is left of the tick.

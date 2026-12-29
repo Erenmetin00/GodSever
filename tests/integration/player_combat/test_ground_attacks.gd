@@ -38,13 +38,17 @@ func test_string_is_forgotten_when_the_action_ends() -> void:
 
 func test_heavy_directions() -> void:
 	await setup_combat()
-	for expected: Array in [[BACK, &"bh"], [TOWARD, &"h"], [BufferedInput.Direction.NEUTRAL, &"h"]] as Array[Array]:
+	for expected: Array in [[BACK, &"bh"], [TOWARD, &"th"], [BufferedInput.Direction.NEUTRAL, &"h"]] as Array[Array]:
 		await press_and_step(InputActions.HEAVY, expected[0])
 		assert_eq(action_id(), expected[1])
 		player.teleport(Transform3D.IDENTITY)
 	weapon.actions.erase(&"bh")
 	await press_and_step(InputActions.HEAVY, BACK)
 	assert_eq(action_id(), &"h", "no launcher in the weapon")
+	player.teleport(Transform3D.IDENTITY)
+	weapon.actions.erase(&"th")
+	await press_and_step(InputActions.HEAVY, TOWARD)
+	assert_eq(action_id(), &"h", "no gap closer in the weapon")
 
 
 func test_missing_slots_are_not_legal_and_block_nothing() -> void:
@@ -60,9 +64,11 @@ func test_missing_slots_are_not_legal_and_block_nothing() -> void:
 
 func test_attack_does_not_cancel_into_itself() -> void:
 	await setup_combat()
-	await press_and_step(InputActions.HEAVY)
+	source.tap(InputActions.HEAVY)
+	await step()
 	await run_to_frame(45.0)
-	await press_and_step(InputActions.HEAVY)
+	source.tap(InputActions.HEAVY)
+	await step()
 	assert_eq(player.runner.frame(), 46, "past Cancel, still the first one")
 	await step(7)
 	assert_eq(player.runner.frame(), 53)

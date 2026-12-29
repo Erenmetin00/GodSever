@@ -23,6 +23,10 @@ func remove_actor(actor: CombatActor) -> void:
 	if actor not in context.actors:
 		return
 	context.actors.erase(actor)
+	context.tokens.release(actor)
+	# Bound callables compare equal, so an actor that comes back is not connected twice.
+	if actor.tree_exiting.is_connected(remove_actor.bind(actor)):
+		actor.tree_exiting.disconnect(remove_actor.bind(actor))
 	actor.context = null
 	context.actor_removed.emit(actor)
 

@@ -201,6 +201,89 @@ def levy_death(r):
     return s.finish(out, -4)
 
 
+def charge_low(r):
+    """A latch that falls into place. Dry and short: it is a mark in time, not an event."""
+    out = s.silence(0.22)
+    s.add(out, s.noise(r, 0.010, s.line(5000, 3000), s.hit_envelope(0.010, 0.0004, 0.002)), 0.9)
+    s.add(out, s.modes(r, 0.20, 520, STEEL, 0.040, 0.004), 0.35)
+    s.add(out, s.thump(0.12, 210, 120, 0.010, 0.030), 0.6)
+    return s.finish(out, -8)
+
+
+def charge_full(r):
+    """The same latch a fifth higher, twice, with a low note that stays: nothing more to gain."""
+    out = s.silence(0.50)
+    for at, gain in ((0.0, 0.7), (0.055, 1.0)):
+        s.add(out, s.noise(r, 0.010, s.line(6000, 3500), s.hit_envelope(0.010, 0.0004, 0.002)), 0.9 * gain, at)
+        s.add(out, s.modes(r, 0.35, 780, STEEL, 0.070, 0.004), 0.35 * gain, at)
+    s.add(out, s.thump(0.45, 160, 88, 0.020, 0.110), 0.32, 0.055)
+    return s.finish(out, -6)
+
+
+def sever_draw(r):
+    """Everything holds its breath: air is drawn in, the blade scrapes along something."""
+    out = s.noise(r, 0.70, s.line(260, 3400), s.curve([(0.0, 0.0), (0.12, 0.35), (0.90, 1.0), (1.0, 0.0)]), 0.9)
+    s.add(out, s.modes(r, 0.60, 980, PLATE, 0.14, 0.02), 0.10, 0.03)
+    s.add(out, s.tone(0.70, s.line(74, 58), s.curve([(0.0, 0.0), (0.2, 0.8), (1.0, 0.0)]), ((1.0, 1.0), (2.0, 0.5), (3.0, 0.3))), 0.5)
+    return s.finish(out, -7)
+
+
+def sever_hit(r):
+    """The heaviest sound of the kit, then a wire that tears: the bond is cut."""
+    out = impact(r, 46, 0.150, 1400, 0.090, 240, 0.130, 0.17, 3.0, 1.10, 1.5)
+    s.add(out, s.noise(r, 0.09, s.line(3600, 800), s.hit_envelope(0.09, 0.0006, 0.022), 0.4), 0.7, 0.012)
+    s.add(out, s.tone(0.55, s.line(420, 96), s.curve([(0.0, 0.0), (0.03, 1.0), (0.4, 0.3), (1.0, 0.0)]),
+                      ((1.0, 1.0), (2.76, 0.4), (5.4, 0.1))), 0.3, 0.05)
+    s.add(out, s.thump(0.6, 80, 38, 0.06, 0.16), 0.3, 0.07)
+    return s.finish(out, -1.5)
+
+
+def plunge_land(r):
+    """Stone answers a heavy blade: low body, then falling grit."""
+    out = impact(r, 48, 0.150, 1100, 0.085, 210, 0.060, 0.08, 2.6, 0.90, 0.9)
+    for n in range(8):
+        grit = s.noise(r, 0.05, s.line(2600, 900), s.hit_envelope(0.05, 0.001, 0.010), 0.8)
+        s.add(out, grit, r.uniform(0.10, 0.26), 0.10 + 0.055 * n + r.uniform(0.0, 0.03))
+    return s.finish(out, -2)
+
+
+def absorb(r):
+    """A blow that sinks in and stays there: no crunch, a slow dark swell."""
+    out = s.thump(0.55, 190, 60, 0.030, 0.13)
+    s.add(out, s.modes(r, 0.45, 230 * r.uniform(0.98, 1.02), PLATE, 0.10), 0.22)
+    s.add(out, s.noise(r, 0.40, s.line(1300, 160), s.hit_envelope(0.40, 0.012, 0.08)), 0.8)
+    return s.finish(s.drive(out, 1.2), -4)
+
+
+def shield(r):
+    """A tower shield takes the blow: broad plate, much duller and longer than Kael's own guard."""
+    out = s.silence(0.46)
+    shift = r.uniform(0.95, 1.05)
+    s.add(out, s.thump(0.30, 190, 78, 0.014, 0.07), 1.0)
+    s.add(out, s.modes(r, 0.42, 265 * shift, PLATE, 0.090), 0.34)
+    s.add(out, s.noise(r, 0.05, s.line(2200, 700), s.hit_envelope(0.05, 0.0008, 0.012)), 0.9)
+    return s.finish(s.drive(out, 1.5), -4)
+
+
+def shield_break(r):
+    """The plate splits and rings out while its halves fall: an opening."""
+    out = impact(r, 62, 0.110, 2600, 0.050, 360, 0.120, 0.24, 2.0, 0.95, 0.9)
+    s.add(out, s.modes(r, 0.70, 540 * r.uniform(0.98, 1.02), PLATE, 0.16), 0.22, 0.02)
+    for n in range(2):
+        s.add(out, s.modes(r, 0.30, r.uniform(280, 380), PLATE, 0.060), 0.24, 0.30 + 0.16 * n)
+        s.add(out, s.thump(0.16, 150, 70, 0.015, 0.040), 0.45, 0.30 + 0.16 * n)
+    return s.finish(out, -2)
+
+
+def rank_up(r):
+    """A chain link that is cut: a short tick and two quiet, open tones. Must not cover the fight."""
+    out = s.silence(0.60)
+    s.add(out, s.noise(r, 0.012, s.line(6500, 3500), s.hit_envelope(0.012, 0.0004, 0.003)), 0.8)
+    s.add(out, s.modes(r, 0.50, 392, (1.0, 2.0, 3.01), 0.12, 0.002), 0.30)
+    s.add(out, s.modes(r, 0.50, 588, (1.0, 2.0, 3.01), 0.14, 0.002), 0.30, 0.075)
+    return s.finish(out, -10)
+
+
 SOUNDS = (
     ("hit_light", hit_light, 5), ("hit_heavy", hit_heavy, 4), ("hit_aerial", hit_aerial, 4),
     ("hit_launcher", hit_launcher, 3), ("hit_finisher", hit_finisher, 3), ("hit_player", player_hit, 4),
@@ -211,6 +294,9 @@ SOUNDS = (
     ("tele_normal", tele_normal, 1), ("tele_crushing", tele_crushing, 1),
     ("tele_unparryable", tele_unparryable, 1), ("tele_clash", tele_clash, 1),
     ("levy_death", levy_death, 2),
+    ("kael_charge_low", charge_low, 2), ("kael_charge_full", charge_full, 2), ("kael_plunge_land", plunge_land, 3),
+    ("sever_draw", sever_draw, 1), ("sever_hit", sever_hit, 2), ("def_absorb", absorb, 2),
+    ("shield_hit", shield, 4), ("shield_break", shield_break, 2), ("ui_rank_up", rank_up, 2),
 )
 
 

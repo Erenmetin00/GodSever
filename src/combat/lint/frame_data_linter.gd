@@ -4,6 +4,7 @@ class_name FrameDataLinter extends RefCounted
 
 const ENEMY_FOLDER := "enemies"
 const WEAPON_FOLDER := "weapons"
+const DEFENSE_CONFIG := "res://data/combat/defense_config.tres"
 
 var errors: Array[String] = []
 var warnings: Array[String] = []
@@ -26,6 +27,7 @@ func run(root: String, document: String) -> void:
 		_check_action(file, table)
 	_check_ids()
 	_check_followups()
+	_check_sequences()
 	_check_strings(table)
 
 
@@ -57,6 +59,7 @@ func _check_action(file: String, table: Dictionary[StringName, Dictionary]) -> v
 		_report(file, FairnessRules.check(action))
 	if _is_in(file, WEAPON_FOLDER):
 		_report(file, WeaponTableRules.check(action, table))
+		_report(file, FieldRules.check_juggle(action))
 
 
 func _check_ids() -> void:
@@ -104,10 +107,22 @@ func _ids_in(folder: String) -> Array[StringName]:
 
 func _missing_followups(action: ActionData, ids: Array[StringName]) -> Array[String]:
 	var findings: Array[String] = []
-	for input: StringName in action.followups:
-		if action.followups[input] not in ids:
-			findings.append("%s continues with %s, which does not exist here" % [action.id, action.followups[input]])
+	for id: StringName in action.followups.values() + [action.pause_followup]:
+		if id != &"" and id not in ids:
+			findings.append("%s continues with %s, which does not exist here" % [action.id, id])
 	return findings
+
+
+func _check_sequences() -> void:
+	var config: DefenseConfig = load(DEFENSE_CONFIG)
+	for file: String in actions:
+		if not _is_in(file, ENEMY_FOLDER):
+			continue
+		var by_id: Dictionary[StringName, ActionData] = {}
+		for other: String in actions:
+			if other.get_base_dir() == file.get_base_dir():
+				by_id[actions[other].id] = actions[other]
+		_report(file, SequenceRules.check(actions[file], by_id, config))
 
 
 func _check_strings(table: Dictionary[StringName, Dictionary]) -> void:

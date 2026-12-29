@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ImpactStyle" format=3]
+
+[ext_resource type="Script" path="res://src/vfx/impact_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+core = 6
+core_size_m = Vector2(2.8, 2.8)
+core_frames = 18.0
+body_flash = 1.0
+streaks = 10
+streak_length_m = 1.7
+streak_width_m = 0.1
+reach_m = 2.8
+spread_deg = 50.0
+fall_m = 0.3
+streak_frames = 18.0
+dust_radius_m = 2.0
+dust_frames = 30.0

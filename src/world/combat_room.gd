@@ -1,5 +1,5 @@
 class_name CombatRoom extends MovementRoom
-## Playable Phase 2 test room: the movement room with a weapon, two dummies, one Levy and hit feedback.
+## Playable test room of Phase 3: two dummies, one Levy, a ring that starts encounters, and hit feedback.
 
 const WEAPON: WeaponData = preload("res://data/weapons/greatsword/weapon_greatsword.tres")
 const DEFENSE_CONFIG: DefenseConfig = preload("res://data/combat/defense_config.tres")
@@ -14,6 +14,8 @@ var training_dummy: Enemy
 var sparring_dummy: Enemy
 var levy: Enemy
 var feedback: FeedbackDirector
+var encounters: EncounterCourse
+var session: FightSession
 
 var _player_dead_frames: float = 0.0
 var _levy_dead_frames: float = 0.0
@@ -31,12 +33,16 @@ func _ready() -> void:
 	training_dummy = _add_enemy("training_dummy")
 	sparring_dummy = _add_enemy("sparring_dummy")
 	levy = _add_enemy("levy")
+	encounters = $Encounters
+	encounters.prepare(director)
 	input.lock_direction_provider = _lock_direction
 	_add_view()
 
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	encounters.tick(player.global_position)
+	session.tick(CombatClock.frames_per_tick())
 	if player.is_dead():
 		_player_dead_frames += CombatClock.frames_per_tick()
 		if _player_dead_frames >= RESTART_FRAMES:
@@ -52,6 +58,7 @@ func _physics_process(delta: float) -> void:
 func restart() -> void:
 	_player_dead_frames = 0.0
 	_levy_dead_frames = 0.0
+	encounters.reset()
 	player.revive(_spawn())
 	if levy != null:
 		training_dummy.respawn(_marker("training_dummy"))
@@ -101,7 +108,13 @@ func _add_view() -> void:
 	feedback.bind(director.context, camera_rig, player)
 	feedback.rumble_device_provider = input.active_gamepad
 	feedback.rumble_output = input.vibrate
-	director.context.hitstop_scale = feedback.settings.hitstop
+	player.sever_started.connect(func(victim: CombatActor) -> void: camera_rig.shot.start(player, victim))
+	player.sever_ended.connect(func(_is_completed: bool) -> void: camera_rig.shot.stop())
+	session = FightSession.new()
+	session.name = "FightSession"
+	add_child(session)
+	# Only the room that is really played may touch the player's files.
+	session.begin(self, SaveSlots.new() if get_tree().current_scene == self else null)
 
 
 func _marker(kind: String) -> Transform3D:
