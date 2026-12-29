@@ -45,7 +45,8 @@ func test_effects_stay_below_the_brightness_of_telegraphs() -> void:
 
 
 func test_reserved_colours_are_not_used_by_effects() -> void:
-	for profile: String in ["light", "heavy", "aerial", "launcher", "finisher", "guard", "guard_break", "parry", "perfect_dodge", "player_hit"]:
+	for profile: String in ["light", "heavy", "aerial", "launcher", "finisher", "guard", "guard_break", "parry", "perfect_dodge", "player_hit",
+			"charge_low", "charge_full", "plunge_land", "sever_start", "sever_hit", "absorb", "shield", "shield_break"]:
 		var color: Color = _profile(profile).spark_color
 		for danger: Color in TELEGRAPH.colors.values():
 			var distance: float = Vector3(color.r - danger.r, color.g - danger.g, color.b - danger.b).length()
@@ -66,7 +67,7 @@ func test_sounds_are_complete() -> void:
 func test_every_sound_named_in_the_config_exists() -> void:
 	var ids: Array = CONFIG.telegraphs.values()
 	ids.append_array([CONFIG.swing_light, CONFIG.swing_heavy, CONFIG.swing_aerial, CONFIG.enemy_death,
-			CONFIG.dash, CONFIG.jump, CONFIG.land, CONFIG.guard_up])
+			CONFIG.dash, CONFIG.jump, CONFIG.land, CONFIG.guard_up, CONFIG.rank_up])
 	for id: StringName in ids:
 		assert_not_null(BANK.find(id), id)
 	for id: StringName in CONFIG.telegraphs.values():

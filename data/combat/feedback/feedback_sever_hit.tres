@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ImpactFeedbackData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/hits/impact_feedback_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sound = &"sever_hit"
+spark_scale = 1.0
+spark_color = Color(0.949, 0.851, 0.545, 1)
+camera_kick_deg = Vector2(-1.6, 0.8)
+camera_zoom = 0.0
+rumble_weak = 0.8
+rumble_strong = 1.0
+rumble_frames = 20.0

@@ -6,6 +6,9 @@ signal jumped(is_air_jump: bool)
 signal landed
 signal dash_started(is_air_dash: bool)
 signal state_changed(previous: StringName, current: StringName)
+signal charge_level_reached(level: int)
+signal sever_started(victim: CombatActor)
+signal sever_ended(completed: bool)
 @warning_ignore_restore("unused_signal")
 
 var reacted: int = 0
