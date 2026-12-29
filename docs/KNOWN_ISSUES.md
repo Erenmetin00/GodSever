@@ -38,5 +38,6 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 | K-23 | OPEN | Reward per negated hit or per attack is undefined | Design decision | before Phase 4 |
 | K-24 | OPEN | Frame data linter does not check fairness rule 3 nor the 36f for off-screen attacks | Linter rule | Phase 3 |
 | K-25 | OPEN | The weapon path bake script overwrites hand-tuned `.tres` files | Guard in the script | Phase 3 |
-| K-26 | OPEN | Debug overlay once showed a 12 ms physics tick. Not seen in release measurements (slowest 5.59 ms, engine monitor); cause unknown | Cause found | Phase 3 |
-| K-27 | OPEN | Not all documents follow the code yet: Technical Architecture and QA strategy still say "Phase 0 draft", README says Phase 1 | Update | before Phase 2 approval |
+| K-26 | OPEN | Creating an enemy during a fight takes 2 to 3.7 ms of its tick. Slowest tick 5.01 ms at 60 Hz (limit 5.5), 2.93 ms at 120 Hz (limit 2.75). The 12 ms once shown by the debug overlay were never explained | Pool or prepare enemies before the fight | Phase 3 |
+| K-27 | CLOSED 2026-12-29 | Technical Architecture, QA strategy and README did not follow the code | Updated and compared with the code | — |
+| K-28 | CLOSED 2026-12-29 | The crowd benchmark crashed in 7 of 15 runs: the room kept calling its freed Levy. The game itself never frees it | Fixed, regression test, then 20 of 20 release runs without a crash | — |
