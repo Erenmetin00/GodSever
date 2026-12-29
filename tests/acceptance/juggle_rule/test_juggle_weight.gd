@@ -75,7 +75,7 @@ func test_the_tenth_light_lets_it_fall() -> void:
 	assert_false(is_flying())
 
 
-func test_no_launch_until_it_stands_again() -> void:
+func test_no_launch_until_it_has_stood_again() -> void:
 	if not await fight():
 		return
 	for _i: int in 4:
@@ -92,7 +92,11 @@ func test_no_launch_until_it_stands_again() -> void:
 	_bench.step(2)
 	strike(LAUNCHER, REACTIONS.LAUNCH, 3.2)
 	_bench.step(3)
-	assert_true(is_flying(), "standing again it can be launched again")
+	assert_false(is_flying(), "a moment on its feet clears nothing, or it would never be free (Combat Design 6: 30f)")
+	_bench.step(35)
+	strike(LAUNCHER, REACTIONS.LAUNCH, 3.2)
+	_bench.step(3)
+	assert_true(is_flying(), "after standing freely it can be launched again")
 
 
 ## The launcher itself counts, and landing between two launches does not forgive it.

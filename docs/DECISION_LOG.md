@@ -66,6 +66,7 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-58 | 2026-12-29 | GODSEVER Blender Tools v0.2.0 are not adopted as an add-on | It takes the weight shift of in-place clips for travel and removes it without an error, and it does not check the two things we depend on; GPL code would need a decision ([review](phases/phase_3/blender_tools_review.md)). Two ideas may be written anew: import checks, LOD distances | |
 | D-59 | 2026-12-30 | The repository is on GitHub, public, with LFS (closes O-04) | Owner's instruction. Watch the LFS quota before the first large art commit; everything pushed is public | |
 | D-60 | 2026-12-30 | In attacks the weapon is drawn on the hit path and the hands follow by IK, not the other way round | Between two keyed frames clip and path differ by up to 27.5 cm; what is seen must be what hits | Weapon hangs on the hand |
+| D-61 | 2026-12-30 | Juggle weight clears after 30f of standing freely without a break, not at the first free tick | The search found nine endless loops that launched the enemy again within the tick in which it stood; all nine break now. 30f is a first guess | Protection from launches after getting up |
 
 ## 2. Assumptions
 
