@@ -41,6 +41,8 @@ class_name FeedbackConfig extends Resource
 @export var long_zooms: Dictionary[StringName, float]
 ## Bright flashes per second (Art Direction 6); further ones are dimmed to `dimmed_flash`.
 @export var max_flashes_per_second: int
+## Telegraphs made in advance, one per enemy that may be in the fight at once.
+@export var spare_telegraphs: int
 @export var dimmed_flash: float
 ## Sparks and flashes of later hits of one action.
 @export var later_hit_scale: float

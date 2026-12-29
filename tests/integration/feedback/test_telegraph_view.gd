@@ -7,10 +7,15 @@ var glint: MeshInstance3D
 
 func before_each() -> void:
 	super()
-	view = feedback.find_children("*", "TelegraphView", false, false)[0]
+	view = _bound_views()[0]
 	symbol = view.get_node("Symbol")
 	glint = view.get_node("Glint")
 	view.set_process(false)
+
+
+func _bound_views() -> Array[Node]:
+	return feedback.find_children("*", "TelegraphView", false, false).filter(
+			func(node: Node) -> bool: return (node as TelegraphView).shown_actor() != null)
 
 
 func _value(parameter: StringName) -> Variant:
@@ -26,7 +31,8 @@ func _tick(frames: int) -> void:
 
 
 func test_only_enemies_have_one() -> void:
-	assert_eq(feedback.find_children("*", "TelegraphView", false, false).size(), 1)
+	assert_eq(_bound_views().size(), 1)
+	assert_eq(view.shown_actor(), enemy)
 
 
 func test_each_class_has_its_own_shape_and_colour() -> void:

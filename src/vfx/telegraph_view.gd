@@ -15,8 +15,16 @@ func _ready() -> void:
 	_glint.visible = false
 
 
+## Null = shows nothing until the next actor.
 func setup(actor: CombatActor) -> void:
 	_actor = actor
+	_symbol.visible = false
+	_glint.visible = false
+
+
+## Null while it waits for an enemy.
+func shown_actor() -> CombatActor:
+	return _actor
 
 
 ## The hit the defender has to answer next, null after the last one.

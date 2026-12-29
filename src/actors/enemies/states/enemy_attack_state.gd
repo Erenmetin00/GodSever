@@ -30,7 +30,7 @@ func move(frames: float) -> void:
 	var offset: Vector3 = -enemy.global_basis.z * minf(step, _room_ahead())
 	if _attack.ledge_margin_m > 0.0:
 		offset = enemy.motor.stop_at_ledge(offset, _attack.ledge_margin_m)
-	enemy.shift(offset, frames)
+	shift(offset, frames)
 
 
 ## Part of the telegraph in which a shield still covers the enemy.

@@ -27,3 +27,18 @@ func defeat() -> void:
 		return
 	_is_defeated = true
 	defeated.emit()
+
+
+## A defeated point cannot be revived, so a new one with the same name takes its place. Does nothing otherwise.
+static func renew(old: TargetPoint) -> void:
+	if old.is_targetable():
+		return
+	var fresh := TargetPoint.new()
+	fresh.is_boss = old.is_boss
+	fresh.position = old.position
+	var parent: Node = old.get_parent()
+	var point_name: StringName = old.name
+	parent.remove_child(old)
+	old.queue_free()
+	fresh.name = point_name
+	parent.add_child(fresh)

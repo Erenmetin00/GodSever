@@ -99,18 +99,15 @@ func is_shield_raised() -> bool:
 
 
 func is_broken() -> bool:
-	if is_dead():
-		return false
 	var is_weak: bool = health.current <= health.maximum * config.broken_health_share
-	return is_weak or (guard != null and guard.is_broken())
+	return not is_dead() and (is_weak or (guard != null and guard.is_broken()))
 
 
 func defence_against(event: HitEvent) -> DefenceState:
 	var result: DefenceState = super(event)
 	if is_shield_raised():
 		var offset: Vector3 = flat(event.attacker.global_position - global_position)
-		var angle: float = (-global_basis.z).angle_to(offset) if not offset.is_zero_approx() else 0.0
-		result.is_shielded = rad_to_deg(angle) <= config.shield_half_angle_deg
+		result.is_shielded = offset.is_zero_approx() or rad_to_deg((-global_basis.z).angle_to(offset)) <= config.shield_half_angle_deg
 	return result
 
 
@@ -163,7 +160,7 @@ func decide() -> void:
 		_ground_unknown = false
 		motor.probe_ground()
 	runner.finish_if_complete()
-	_find_target()
+	target = EnemySenses.nearest_opponent(self)
 	_refill_when_calm()
 	if current_state() == STATE_SEVERED and not _severed().is_attacker_here():
 		_severed().end(false)
@@ -230,7 +227,7 @@ func respawn(at: Transform3D) -> void:
 	home = Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin)
 	global_transform = home
 	reset_physics_interpolation()
-	_renew_target_point()
+	TargetPoint.renew(_target_point())
 	change_state(STATE_IDLE)
 	respawned.emit()
 
@@ -245,24 +242,6 @@ func change_state(next: StringName) -> void:
 	_state.elapsed = 0.0
 	_state.enter()
 	state_changed.emit(previous, next)
-
-
-## Accelerates towards a horizontal speed; falls when there is no ground.
-func walk(speed: Vector3, frames: float) -> void:
-	if motor.grounded:
-		motor.run(speed, frames)
-	else:
-		motor.fly(Vector3.ZERO, frames)
-
-
-## Moves by exactly `offset` this tick; falls when there is no ground.
-func shift(offset: Vector3, frames: float) -> void:
-	var seconds: float = CombatClock.frames_to_seconds(frames)
-	if motor.grounded:
-		motor.glide(offset.normalized(), offset.length(), offset.length() / seconds)
-	else:
-		motor.set_horizontal(offset / seconds)
-		motor.fly(offset / seconds, frames)
 
 
 func _react(event: HitEvent) -> void:
@@ -301,17 +280,6 @@ func _follow_brain() -> void:
 		change_state(wanted)
 
 
-## The nearest opponent. Actors that left the arena are never kept.
-func _find_target() -> void:
-	target = null
-	if context == null:
-		return
-	for other: CombatActor in context.opponents_of(self):
-		if target == null or (global_position.distance_squared_to(other.global_position)
-				< global_position.distance_squared_to(target.global_position)):
-			target = other
-
-
 func _refill_when_calm() -> void:
 	_frames_since_hit += local_frames
 	var is_due: bool = config.refill_after_frames > 0.0 and _frames_since_hit >= config.refill_after_frames
@@ -325,20 +293,6 @@ func _severed() -> EnemySeveredState:
 
 func _target_point() -> TargetPoint:
 	return $TargetPoint
-
-
-## A defeated TargetPoint cannot be revived, so a new one takes its place.
-func _renew_target_point() -> void:
-	var old: TargetPoint = _target_point()
-	if old.is_targetable():
-		return
-	var fresh := TargetPoint.new()
-	fresh.is_boss = old.is_boss
-	fresh.position = old.position
-	remove_child(old)
-	old.queue_free()
-	fresh.name = &"TargetPoint"
-	add_child(fresh)
 
 
 static func flat(value: Vector3) -> Vector3:

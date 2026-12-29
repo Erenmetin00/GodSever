@@ -18,4 +18,4 @@ func move(frames: float) -> void:
 	var sideways: Vector3 = toward.cross(Vector3.UP) * enemy.brain.circle_side
 	var speed: Vector3 = toward * clampf(error, -1.0, 1.0) * config.back_off_speed
 	enemy.motor.face(toward, frames)
-	enemy.walk(speed + sideways * config.circle_speed, frames)
+	walk(speed + sideways * config.circle_speed, frames)
