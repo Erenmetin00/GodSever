@@ -121,6 +121,17 @@ func test_third_dash() -> void:
 	expect_correct(await defence().third_dash(0, true))
 
 
+## Boss Bible 12.
+func test_levy_numbers() -> void:
+	var measures: DefenceMeasures = defence()
+	var bench: CombatBench = await measures.arena("levy", 6.0, false)
+	if bench != null:
+		var levy := bench.get_node("levy") as CombatActor
+		measures.expect(levy.health.maximum, 180.0, "health")
+		measures.expect(levy.poise.maximum if levy.poise != null else 0.0, 10.0, "poise")
+	expect_correct(measures.finish())
+
+
 func test_windows_against_real_enemies(scene: String = use_parameters(["levy", "sparring_dummy"])) -> void:
 	expect_correct(await defence().real_enemy(scene))
 

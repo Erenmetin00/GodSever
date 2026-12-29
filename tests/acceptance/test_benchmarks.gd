@@ -42,7 +42,7 @@ func test_unusable_results_are_marked() -> void:
 
 
 func test_scenes_can_be_instantiated() -> void:
-	for scene: String in ["perf_empty", "latency_probe", "bench_launcher"]:
+	for scene: String in ["perf_empty", "perf_crowd", "latency_probe", "bench_launcher"]:
 		var packed := load("res://tests/performance/%s.tscn" % scene) as PackedScene
 		assert_not_null(packed, scene)
 		if packed:
