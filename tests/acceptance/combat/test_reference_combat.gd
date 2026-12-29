@@ -68,3 +68,30 @@ func test_missing_scene_is_a_failure() -> void:
 	var parts: CombatKit = CombatKit.game()
 	assert_null(parts.enemy("does_not_exist"))
 	assert_string_contains(parts.problems[0], "res://scenes/enemies/does_not_exist.tscn")
+
+
+## The fakes calculate distances, but the real scanner asks the physics server. It must see hurtboxes where they are
+## after every tick, although the bench runs many ticks within one physics frame.
+func test_bench_keeps_the_physics_server_up_to_date() -> void:
+	var measures: DefenceMeasures = defence()
+	var bench: CombatBench = await measures.duel()
+	var probe := bench.get_node("probe") as Node3D
+	for x: float in [5.0, -5.0, 12.0]:
+		var before: Vector3 = probe.global_position
+		probe.global_position = Vector3(x, 0.0, 0.0)
+		bench.step()
+		assert_eq(_hurtboxes_at(bench, probe.global_position), 1, "at the new place")
+		assert_eq(_hurtboxes_at(bench, before), 0, "no longer at the old one")
+	measures.finish()
+
+
+func _hurtboxes_at(bench: CombatBench, feet: Vector3) -> int:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.2
+	query.shape = ball
+	query.transform.origin = feet + Vector3.UP
+	query.collision_mask = CombatActor.HURTBOX_LAYER
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	return bench.find_world_3d().direct_space_state.intersect_shape(query).size()
