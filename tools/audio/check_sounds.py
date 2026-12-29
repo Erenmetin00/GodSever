@@ -22,6 +22,8 @@ LOWER_THAN = (
     ("hit_heavy", "hit_light"), ("hit_finisher", "hit_heavy"), ("hit_light", "hit_aerial"),
     ("gs_swing_heavy", "gs_swing_light"), ("gs_swing_light", "gs_swing_aerial"),
     ("def_guard", "def_parry"), ("tele_crushing", "tele_clash"), ("tele_clash", "tele_unparryable"),
+    ("shield_hit", "def_guard"), ("shield_hit", "shield_break"), ("sever_hit", "hit_heavy"),
+    ("kael_plunge_land", "hit_heavy"), ("kael_charge_low", "kael_charge_full"),
 )
 
 

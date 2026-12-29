@@ -2,13 +2,14 @@ extends Node3D
 ## Shows every kind of feedback in turn, without input, resolver or enemies. For looking and tuning only.
 ## Run this scene. Space: next case, Esc: quit. Pictures:
 ## godot --path . --fixed-fps 60 --resolution 1280x800 scenes/vfx/feel_demo.tscn -- --shots=<folder>
+## The same pictures at 120 Hz: --fixed-fps 120 and additionally --hz=120.
 
 const DemoActor: GDScript = preload("res://scenes/vfx/feel_demo_actor.gd")
 const FEEDBACK_SCENE: PackedScene = preload("res://scenes/vfx/feedback_director.tscn")
 const RIG_SCENE: PackedScene = preload("res://scenes/camera/camera_rig.tscn")
-const PAUSE_TICKS: int = 50
-## Ticks after the contact, negative = before it.
-const SHOT_TICKS: Array[int] = [-6, 0, 1, 3, 8, 18]
+const PAUSE_FRAMES: float = 50.0
+## Frames after the contact, negative = before it.
+const SHOT_FRAMES: Array[int] = [-6, 0, 1, 3, 8, 18]
 const SHOT_SIZE := Vector2i(640, 400)
 
 const O := HitResult.Outcome
@@ -27,6 +28,13 @@ const CASES: Array[Array] = [
 	["player_hit", 26, 10.0, K.NORMAL, "light", O.HIT, 3, R.FLINCH, 14, true, false],
 	["crushing_break", 36, 20.0, K.CRUSHING, "heavy", O.GUARD_BROKEN, 6, R.GUARD_BREAK, 40, true, true],
 	["unparryable", 36, 20.0, K.UNPARRYABLE, "heavy", O.HIT, 6, R.STUMBLE, 24, true, false],
+	["shield", 20, 20.0, K.NORMAL, "heavy", O.GUARDED, 6, R.NONE, 0, false, false],
+	["shield_break", 20, 20.0, K.NORMAL, "heavy", O.GUARDED, 6, R.GUARD_BREAK, 90, false, false],
+	["absorb", 26, 10.0, K.NORMAL, "light", O.HIT, 3, R.NONE, 0, true, false],
+	["charge_low", 20, 20.0, K.NORMAL, "heavy", O.IGNORED, 0, R.NONE, 0, false, false],
+	["charge_full", 20, 20.0, K.NORMAL, "heavy", O.IGNORED, 0, R.NONE, 0, false, false],
+	["plunge", 14, 26.0, K.NORMAL, "heavy", O.IGNORED, 0, R.NONE, 0, false, true],
+	["sever", 45, 20.0, K.NORMAL, "heavy", O.IGNORED, 14, R.NONE, 0, false, true],
 	["clash", 36, 20.0, K.CLASH, "heavy", O.PERFECT_PARRY, 8, R.NONE, 0, true, false],
 ]
 
@@ -35,9 +43,9 @@ var _player: CombatActor
 var _enemy: CombatActor
 var _rig: CameraRig
 var _index: int = -1
-var _tick: int = 0
+var _age: float = 0.0
 var _has_hit: bool = false
-var _hit_tick: int = 0
+var _hit_age: float = 0.0
 var _shot_folder: String = ""
 var _sheet: Image
 
@@ -60,6 +68,8 @@ func _ready() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--shots="):
 			_shot_folder = argument.trim_prefix("--shots=")
+		elif argument.begins_with("--hz="):
+			Engine.physics_ticks_per_second = argument.trim_prefix("--hz=").to_int()
 	_next()
 
 
@@ -72,16 +82,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Runs before the director, whose node is a child.
 func _physics_process(_delta: float) -> void:
-	_tick += 1
+	var before: float = _age
+	_age += CombatClock.frames_per_tick()
 	var case: Array = CASES[_index]
 	var attacker: CombatActor = _enemy if case[9] else _player
-	if _tick == 12:
+	if before < 12.0 and _age >= 12.0:
 		attacker.runner.request(_action(case))
+		if case[0] == "sever":
+			_player.emit_signal(&"sever_started", _enemy)
 	if attacker.runner.is_running() and not _has_hit and attacker.runner.elapsed >= attacker.runner.action.startup_frames + 1:
 		_has_hit = true
-		_hit_tick = _tick
+		_hit_age = _age
 		_hit(case, attacker, _player if case[9] else _enemy)
-	if _has_hit and _tick - _hit_tick > PAUSE_TICKS + 40:
+	if _has_hit and _age - _hit_age > PAUSE_FRAMES + 40.0:
 		_next()
 	if _shot_folder != "":
 		_take_shots(case, attacker)
@@ -93,7 +106,7 @@ func _next() -> void:
 	if _index == CASES.size() and _shot_folder != "":
 		get_tree().quit()
 	_index %= CASES.size()
-	_tick = 0
+	_age = 0.0
 	_has_hit = false
 	_label.text = CASES[_index][0]
 	for actor: CombatActor in [_player, _enemy]:
@@ -125,6 +138,7 @@ func _action(case: Array) -> ActionData:
 	action.active_frames = 5
 	action.recovery_frames = 28
 	action.hits = [hit]
+	action.is_plunge = case[0] == "plunge"
 	action.path = _path(startup, case[10])
 	return action
 
@@ -147,6 +161,9 @@ func _path(startup: int, is_vertical: bool) -> HitPathData:
 
 ## What CombatDirector does with a resolved event.
 func _hit(case: Array, attacker: CombatActor, defender: CombatActor) -> void:
+	if case[5] == O.IGNORED:
+		_tell(case)
+		return
 	var event := HitEvent.new()
 	event.attacker = attacker
 	event.defender = defender
@@ -158,6 +175,8 @@ func _hit(case: Array, attacker: CombatActor, defender: CombatActor) -> void:
 	event.result.hitstop_frames = case[6]
 	event.result.reaction = case[7]
 	event.result.reaction_frames = case[8]
+	event.result.was_absorbed = case[0] == "absorb"
+	event.result.guard_damage = 20.0 if (case[0] as String).begins_with("shield") else 0.0
 	event.position = attacker.global_transform * Vector3(0.0, 1.1, -1.45)
 	var motion: Vector3 = Vector3(0.0, 0.8 if case[0] == "launcher" else -0.8, -0.6) if case[10] else Vector3(-1.0, -0.1, -0.2)
 	event.direction = (attacker.global_basis * motion).normalized()
@@ -170,14 +189,29 @@ func _hit(case: Array, attacker: CombatActor, defender: CombatActor) -> void:
 	_director.context.hit_resolved.emit(event)
 
 
+## Events that are no contacts.
+func _tell(case: Array) -> void:
+	match case[0]:
+		"charge_low":
+			_player.emit_signal(&"charge_level_reached", 1)
+		"charge_full":
+			_player.emit_signal(&"charge_level_reached", 2)
+		"plunge":
+			_player.emit_signal(&"landed")
+		"sever":
+			_player.clock.add_hitstop(case[6])
+			_enemy.clock.add_hitstop(case[6])
+			_director.context.severed.emit(_player, _enemy)
+
+
 func _take_shots(case: Array, attacker: CombatActor) -> void:
-	var since: int = _tick - _hit_tick
+	var since: float = _age - _hit_age
 	if not _has_hit:
 		if not attacker.runner.is_running():
 			return
-		since = floori(attacker.runner.elapsed) - (case[1] as int) - 1
-	var place: int = SHOT_TICKS.find(since)
-	if place < 0:
+		since = attacker.runner.elapsed - (case[1] as int) - 1.0
+	var place: int = SHOT_FRAMES.find(roundi(since))
+	if place < 0 or not is_equal_approx(since, roundf(since)):
 		return
 	await RenderingServer.frame_post_draw
 	var picture: Image = get_viewport().get_texture().get_image()

@@ -1,8 +1,9 @@
 class_name ImpactStyle extends Resource
 ## Look of one kind of impact. Weight comes from fewer, longer and slower elements, not from more of them.
 
-## SLASH lies along the weapon's motion, the others stand for guard, parry and perfect dodge. Order as in the shader.
-enum Core { NONE, SLASH, SHIELD_EDGE, STAR_RING, RING }
+## SLASH lies along the weapon's motion, then come guard, parry, perfect dodge, charge level and Sever. Order as in
+## the shader.
+enum Core { NONE, SLASH, SHIELD_EDGE, STAR_RING, RING, LATCH, CUT_RING }
 
 @export_group("Impact, brightest part")
 @export var core: Core = Core.SLASH
