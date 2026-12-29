@@ -4,9 +4,6 @@ class_name CameraRig extends Node3D
 
 ## After everything else that moves in _process, so that the camera never lags one frame behind.
 const UPDATE_PRIORITY: int = 100
-## Below Kael, how far the ground is looked for in air combat.
-const GROUND_REACH_M: float = 20.0
-const GROUND_MASK: int = 1
 ## Beyond the vertical the picture would flip.
 const MAX_KICKED_PITCH: float = 1.55
 
@@ -182,33 +179,31 @@ func _shoulder_goal(locked: TargetPoint) -> float:
 	return _shoulder.goal(_open_distance * cos(_view.y), Vector2(offset.x, offset.z).length())
 
 
-## Only asked when the camera is pushed in, because it costs two sweeps.
-func _is_other_side_freer(shoulder_goal: float) -> bool:
-	if _distance > _open_distance - config.shoulder_side_gain_m:
-		return false
-	var free: Array[float] = []
-	for yaw: float in [shoulder_goal, -shoulder_goal]:
-		var back: Vector3 = Basis.from_euler(Vector3(_view.y, _view.x + yaw, 0.0)).z
-		free.append(_collision.free_distance(_space(), global_position, back, _open_distance))
-	return free[1] > free[0] + config.shoulder_side_gain_m
+## Moves to the shoulder as far as there is room, or to the other one.
+func _advance_shoulder(locked: TargetPoint, delta: float) -> void:
+	var goal: float = _shoulder_goal(locked)
+	var behind: float = _free_at(0.0)
+	var here: float = _free_at(goal)
+	var gain: float = config.shoulder_side_gain_m
+	var is_other_side_freer: bool = here < behind - gain and _free_at(-goal) > here + gain
+	_shoulder.advance(goal * _shoulder.worth(here, behind), _framing.manual_offset().x, is_other_side_freer, delta)
+
+
+## Free distance if the picture were turned by `yaw` from the steering.
+func _free_at(yaw: float) -> float:
+	var back: Vector3 = Basis.from_euler(Vector3(_view.y, _view.x + yaw, 0.0)).z
+	return _collision.free_distance(_space(), global_position, back, _open_distance)
 
 
 func _widen_in_air_combat(delta: float) -> void:
 	var is_fighting: bool = air_combat_provider.is_valid() and air_combat_provider.call()
-	var height: float = _height_above_ground() if _aerial.needs_height(is_fighting) else 0.0
+	var height: float = 0.0
+	if _aerial.needs_height(is_fighting):
+		height = _aerial.height_above_ground(_space(), target.get_global_transform_interpolated().origin)
 	var before: float = _aerial.extra_distance()
 	_aerial.advance(is_fighting, height, _view.y, _fov_deg, _open_distance, delta)
 	# Smooth by itself. The speed limit for the way back from a wall would only make the shadow late.
 	_distance += maxf(_aerial.extra_distance() - before, 0.0)
-
-
-func _height_above_ground() -> float:
-	var feet: Vector3 = target.get_global_transform_interpolated().origin
-	# Starts a little higher, otherwise standing on the ground would count as below it.
-	var from: Vector3 = feet + Vector3.UP * config.height_smoothing_limit_m
-	var query := PhysicsRayQueryParameters3D.create(from, feet + Vector3.DOWN * GROUND_REACH_M, GROUND_MASK)
-	var hit: Dictionary = _space().intersect_ray(query)
-	return GROUND_REACH_M if hit.is_empty() else maxf(feet.y - (hit["position"] as Vector3).y, 0.0)
 
 
 ## follow: share of the height difference made up now, 1 = all of it.
@@ -227,8 +222,7 @@ func _turn(look: Vector2, delta: float) -> void:
 	var locked: TargetPoint = _locked_target()
 	if locked != null:
 		next = _framing.advance(_view, locked.global_position - global_position, turn, _fov_deg, delta)
-		var shoulder_goal: float = _shoulder_goal(locked)
-		_shoulder.advance(shoulder_goal, _framing.manual_offset().x, _is_other_side_freer(shoulder_goal), delta)
+		_advance_shoulder(locked, delta)
 	else:
 		next.x += _shoulder.hand_over(delta)
 	set_view(next.x, next.y)

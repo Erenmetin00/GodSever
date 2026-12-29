@@ -2,6 +2,10 @@ class_name AerialFraming extends RefCounted
 ## Extra camera distance in air combat, just enough to keep the ground below Kael in the picture (K-06).
 ## Plain jumps change nothing. Once widened, it stays until he lands, so that it does not pump with every hit.
 
+## How far below Kael the ground is looked for.
+const GROUND_REACH_M: float = 20.0
+const GROUND_MASK: int = 1
+
 var _config: CameraConfig
 var _extra := SpringValue.new()
 var _wanted: float = 0.0
@@ -21,6 +25,14 @@ func reset() -> void:
 ## False means that nobody has to measure the height above ground.
 func needs_height(is_fighting: bool) -> bool:
 	return is_fighting or _is_active
+
+
+func height_above_ground(space: PhysicsDirectSpaceState3D, feet: Vector3) -> float:
+	# Starts a little higher, otherwise standing on the ground would count as below it.
+	var from: Vector3 = feet + Vector3.UP * _config.height_smoothing_limit_m
+	var query := PhysicsRayQueryParameters3D.create(from, feet + Vector3.DOWN * GROUND_REACH_M, GROUND_MASK)
+	var hit: Dictionary = space.intersect_ray(query)
+	return GROUND_REACH_M if hit.is_empty() else maxf(feet.y - (hit["position"] as Vector3).y, 0.0)
 
 
 ## height: Kael's feet above the ground. pitch and fov_deg: of the picture. base: distance without this.

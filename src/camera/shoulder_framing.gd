@@ -47,6 +47,12 @@ func goal(kael: float, target: float) -> float:
 	return _side * minf(turn, deg_to_rad(_config.shoulder_max_deg)) * fade
 
 
+## Share 0..1 of the turn that is worth its price: `here` is the free distance at the shoulder, `behind` the one
+## exactly behind Kael. In a corridor a full turn would press the camera against the wall and close to his back.
+func worth(here: float, behind: float) -> float:
+	return smoothstep(_config.shoulder_room_none, _config.shoulder_room_full, here / maxf(behind, 0.01))
+
+
 ## manual_yaw: offset the player holds with the look input. Only that, or a wall for a while, changes the side.
 func advance(goal_yaw: float, manual_yaw: float, is_other_side_freer: bool, delta: float) -> void:
 	_blocked_frames = _blocked_frames + delta * CombatClock.FRAMES_PER_SECOND if is_other_side_freer else 0.0

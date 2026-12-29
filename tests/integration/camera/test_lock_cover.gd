@@ -176,20 +176,42 @@ func test_player_can_push_the_camera_to_the_other_side() -> void:
 
 
 func test_a_wall_at_one_side_sends_the_camera_to_the_other() -> void:
+	_wall(0.9)
+	await wait_physics_frames(2)
+	_lock(2.0, 5.0)
+	assert_lt(_shoulder_deg(), -10.0, "away from the wall")
+	assert_almost_eq(rig.camera_distance(), 4.2, 0.05)
+	assert_lt(probe.covered_share(rig.view_origin()), 0.15)
+
+
+## Two metres wide: a full turn around Kael would push the camera to less than half its distance.
+func test_a_corridor_costs_almost_no_distance_compared_with_phase_2() -> void:
+	_wall(1.1)
+	_wall(-1.1)
+	await wait_physics_frames(2)
+	var now: CameraConfig = rig.config
+	var before: CameraConfig = now.duplicate()
+	before.shoulder_max_deg = 0.0
+	_use(before)
+	_lock(2.0, 0.0)
+	var old: float = rig.camera_distance()
+	service.toggle_lock(target.position, rig.view_origin(), rig.view_forward())
+	_use(now)
+	_lock(2.0, 0.0)
+	gut.p("corridor: distance %.2f m, before %.2f m, turned %.1f degrees" % [rig.camera_distance(), old, _shoulder_deg()])
+	assert_gt(rig.camera_distance(), old * 0.9)
+
+
+func _wall(x: float) -> void:
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 1 << 4
-	wall.position = Vector3(0.9, 2.0, 0.0)
+	wall.position = Vector3(x, 2.0, 0.0)
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.2, 4.0, 20.0)
 	collision.shape = box
 	wall.add_child(collision)
 	add_child_autofree(wall)
-	await wait_physics_frames(2)
-	_lock(2.0, 5.0)
-	assert_lt(_shoulder_deg(), -10.0, "away from the wall")
-	assert_almost_eq(rig.camera_distance(), 4.2, 0.05)
-	assert_lt(probe.covered_share(rig.view_origin()), 0.15)
 
 
 func test_picture_stands_still_after_unlocking() -> void:

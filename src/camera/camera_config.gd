@@ -73,6 +73,9 @@ class_name CameraConfig extends Resource
 ## The side also changes when the other one has been freer by `shoulder_side_gain_m` for this long.
 @export var shoulder_blocked_frames: float
 @export var shoulder_side_gain_m: float
+## Free distance at the shoulder as a share of the one behind Kael: no turn below the first, full turn above the second.
+@export var shoulder_room_none: float
+@export var shoulder_room_full: float
 @export_group("Air combat, provisional")
 @export var aerial_max_distance_m: float
 ## Share of the lower half of the picture that the ground below Kael may use.
