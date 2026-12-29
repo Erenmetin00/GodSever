@@ -4,8 +4,6 @@ class_name CameraRig extends Node3D
 
 ## After everything else that moves in _process, so that the camera never lags one frame behind.
 const UPDATE_PRIORITY: int = 100
-## Speed at which the camera gives way to an obstacle that is not in the way yet. Provisional.
-const ANTICIPATION_RATE: float = 20.0
 ## Beyond the vertical the picture would flip.
 const MAX_KICKED_PITCH: float = 1.55
 
@@ -17,7 +15,13 @@ const MAX_KICKED_PITCH: float = 1.55
 ## Callable(delta: float) -> Vector2, see PlayerInput.consume_look().
 var look_provider: Callable
 
-## x = yaw, y = pitch, in radians.
+## Callable() -> bool: is Kael attacking in the air? From the first true until he lands, the camera widens so that
+## his shadow stays visible. Without it, it never does.
+var air_combat_provider: Callable
+## Framed view for Sever: shot.start(attacker, victim), shot.stop(), shot.motion for reduced camera motion.
+var shot: FramedShot
+
+## What the player steers, x = yaw, y = pitch, in radians. The picture adds shoulder and shot, see _picture().
 var _view: Vector2 = Vector2.ZERO
 var _distance: float = 0.0
 ## Distance without obstacles; changes smoothly between normal and boss.
@@ -28,6 +32,9 @@ var _is_placed: bool = false
 var _feet_height: float = 0.0
 var _framing: LockFraming
 var _framed_target: TargetPoint
+var _is_framing: bool = false
+var _shoulder: ShoulderFraming
+var _aerial: AerialFraming
 var _collision: CameraCollision
 var _impulse: CameraImpulse
 
@@ -45,6 +52,9 @@ func _ready() -> void:
 	_collision = CameraCollision.new(config,
 			CameraCollision.near_plane_reach(_camera.near, config.max_fov_deg, aspect))
 	_impulse = CameraImpulse.new(config)
+	_shoulder = ShoulderFraming.new(config)
+	_aerial = AerialFraming.new(config)
+	shot = FramedShot.new(config)
 	set_fov(config.fov_deg)
 	if targeting != null and targeting.config == null:
 		targeting.config = config
@@ -64,12 +74,21 @@ func update_rig(delta: float) -> void:
 	if look_provider.is_valid():
 		look = look_provider.call(delta)
 	_place_pivot(LockFraming.damp(config.height_smoothing_rate, delta))
-	_turn(look, delta)
+	# The mouse must not turn a view nobody sees.
+	_turn(Vector2.ZERO if shot.is_running() else look, delta)
 	_open_distance = lerpf(_open_distance, _ideal_distance(), LockFraming.damp(config.lock_turn_speed, delta))
+	_widen_in_air_combat(delta)
+	shot.advance(_space(), _collision, global_position, _picture().x, delta)
+	if shot.weight() > 0.0:
+		global_position = _collision.slide(_space(), global_position, shot.focus(), shot.weight())
 	_impulse.advance(delta)
 	_move_camera(delta)
+	if is_instance_valid(targeting):
+		targeting.view_direction = view_forward()
 
 
+## Direction of "forward" for the player. With a lock this is the line to the target plus the manual offset; the
+## picture may be turned further, see view_forward().
 func view_yaw() -> float:
 	return _view.x
 
@@ -78,6 +97,7 @@ func view_pitch() -> float:
 	return _view.y
 
 
+## Where the picture looks, without kicks.
 func view_forward() -> Vector3:
 	return -_view_basis().z
 
@@ -123,12 +143,15 @@ func snap() -> void:
 		return
 	_is_placed = true
 	_impulse.reset()
+	_aerial.reset()
+	shot.reset()
 	_place_pivot(1.0)
 	var locked: TargetPoint = _locked_target()
 	if locked != null:
 		var goal: Vector2 = _framing.goal_view(_view, locked.global_position - global_position, _fov_deg)
 		set_view(goal.x, goal.y)
 	_open_distance = _ideal_distance()
+	_shoulder.snap(_shoulder_goal(locked) if locked != null else 0.0)
 	var free: float = _free_distance()
 	_apply(_collision.anticipated_distance(_space(), global_position, _view_basis().z, free))
 
@@ -142,7 +165,45 @@ func _locked_target() -> TargetPoint:
 	if locked != _framed_target:
 		_framed_target = locked
 		_framing.reset()
+		if locked != null and targeting.is_handover():
+			_framing.begin_turn(_view)
+		elif locked != null and not _is_framing:
+			var line: float = _framing.goal_view(_view, locked.global_position - global_position, _fov_deg).x
+			_shoulder.begin(angle_difference(line, _view.x + _shoulder.yaw()))
+	_is_framing = locked != null
 	return locked
+
+
+func _shoulder_goal(locked: TargetPoint) -> float:
+	var offset: Vector3 = locked.global_position - global_position
+	return _shoulder.goal(_open_distance * cos(_view.y), Vector2(offset.x, offset.z).length())
+
+
+## Moves to the shoulder as far as there is room, or to the other one.
+func _advance_shoulder(locked: TargetPoint, delta: float) -> void:
+	var goal: float = _shoulder_goal(locked)
+	var behind: float = _free_at(0.0)
+	var here: float = _free_at(goal)
+	var gain: float = config.shoulder_side_gain_m
+	var is_other_side_freer: bool = here < behind - gain and _free_at(-goal) > here + gain
+	_shoulder.advance(goal * _shoulder.worth(here, behind), _framing.manual_offset().x, is_other_side_freer, delta)
+
+
+## Free distance if the picture were turned by `yaw` from the steering.
+func _free_at(yaw: float) -> float:
+	var back: Vector3 = Basis.from_euler(Vector3(_view.y, _view.x + yaw, 0.0)).z
+	return _collision.free_distance(_space(), global_position, back, _open_distance)
+
+
+func _widen_in_air_combat(delta: float) -> void:
+	var is_fighting: bool = air_combat_provider.is_valid() and air_combat_provider.call()
+	var height: float = 0.0
+	if _aerial.needs_height(is_fighting):
+		height = _aerial.height_above_ground(_space(), target.get_global_transform_interpolated().origin)
+	var before: float = _aerial.extra_distance()
+	_aerial.advance(is_fighting, height, _view.y, _fov_deg, _open_distance, delta)
+	# Smooth by itself. The speed limit for the way back from a wall would only make the shadow late.
+	_distance += maxf(_aerial.extra_distance() - before, 0.0)
 
 
 ## follow: share of the height difference made up now, 1 = all of it.
@@ -161,6 +222,9 @@ func _turn(look: Vector2, delta: float) -> void:
 	var locked: TargetPoint = _locked_target()
 	if locked != null:
 		next = _framing.advance(_view, locked.global_position - global_position, turn, _fov_deg, delta)
+		_advance_shoulder(locked, delta)
+	else:
+		next.x += _shoulder.hand_over(delta)
 	set_view(next.x, next.y)
 
 
@@ -169,7 +233,7 @@ func _move_camera(delta: float) -> void:
 	var wanted: float = _collision.anticipated_distance(_space(), global_position, _view_basis().z, free)
 	var next: float = move_toward(_distance, wanted, config.return_speed_mps * delta)
 	if _distance > wanted:
-		next = lerpf(_distance, wanted, LockFraming.damp(ANTICIPATION_RATE, delta))
+		next = lerpf(_distance, wanted, LockFraming.damp(config.anticipation_rate, delta))
 	# Obstacles in the way win over every smoothing.
 	_apply(minf(next, free))
 
@@ -189,13 +253,19 @@ func _apply_impulse() -> void:
 	if kick == Vector2.ZERO:
 		_camera.basis = Basis.IDENTITY
 		return
-	var pitch: float = clampf(_view.y + deg_to_rad(kick.x), -MAX_KICKED_PITCH, MAX_KICKED_PITCH)
+	var picture: Vector2 = _picture()
+	var pitch: float = clampf(picture.y + deg_to_rad(kick.x), -MAX_KICKED_PITCH, MAX_KICKED_PITCH)
 	# Built from yaw and pitch, because turning the camera around its own axes would add roll.
-	_camera.basis = _view_basis().inverse() * Basis.from_euler(Vector3(pitch, _view.x - deg_to_rad(kick.y), 0.0))
+	_camera.basis = _view_basis().inverse() * Basis.from_euler(Vector3(pitch, picture.x - deg_to_rad(kick.y), 0.0))
 
 
 func _free_distance() -> float:
-	return _collision.free_distance(_space(), global_position, _view_basis().z, _open_distance)
+	return _collision.free_distance(_space(), global_position, _view_basis().z, _wanted_distance())
+
+
+## Distance without obstacles.
+func _wanted_distance() -> float:
+	return shot.mix_distance(_open_distance + _aerial.extra_distance())
 
 
 func _ideal_distance() -> float:
@@ -203,8 +273,14 @@ func _ideal_distance() -> float:
 	return config.boss_distance_m if locked != null and locked.is_boss else config.distance_m
 
 
+## View of the picture as (yaw, pitch).
+func _picture() -> Vector2:
+	return shot.mix_view(Vector2(_view.x + _shoulder.yaw(), _view.y))
+
+
 func _view_basis() -> Basis:
-	return Basis.from_euler(Vector3(_view.y, _view.x, 0.0))
+	var picture: Vector2 = _picture()
+	return Basis.from_euler(Vector3(picture.y, picture.x, 0.0))
 
 
 func _limit_pitch(pitch: float) -> float:
