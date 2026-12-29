@@ -73,6 +73,19 @@ func test_launcher_pursuit_and_air_string_connect(hz: int = use_parameters([60, 
 	assert_eq(hits.slice(0, 4), [&"gs_bh", &"gs_al1", &"gs_al2", &"gs_al3"] as Array[StringName])
 
 
+## The first press comes while Kael still rises. It must wait for the enemy instead of cutting the pursuit short.
+func test_mashing_right_after_the_jump_still_connects(p: Array = use_parameters([
+		[60, 1], [60, 3], [60, 5], [120, 1], [120, 4]])) -> void:
+	await _setup("levy", 2.0, p[0])
+	_make_tough()
+	source.press(InputActions.HEAVY, BufferedInput.Direction.BACK)
+	await _play(18.0)
+	source.press(InputActions.JUMP)
+	await _play(p[1])
+	await _mash(InputActions.LIGHT, 108)
+	assert_eq(hits.slice(0, 4), [&"gs_bh", &"gs_al1", &"gs_al2", &"gs_al3"] as Array[StringName], str(p))
+
+
 func test_dash_attack_connects_from_afar() -> void:
 	await _setup("training_dummy", 7.0, 60)
 	source.move = Vector2(0.0, 1.0)

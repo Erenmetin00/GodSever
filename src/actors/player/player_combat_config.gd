@@ -19,6 +19,9 @@ class_name PlayerCombatConfig extends Resource
 @export var pursuit_distance_m: float
 ## Smaller = Kael closes in more sharply.
 @export var pursuit_approach_frames: float
+## While pursuing, attacks wait in the buffer until Kael rises no faster than this, m/s. An aerial attack holds the
+## height, so an early press would otherwise leave him hanging far below his target.
+@export var pursuit_attack_speed: float
 @export_group("Reactions")
 ## 1 = even knockback, higher = most of it at the start.
 ## How much a knockback leans towards the swing instead of straight away from the attacker.

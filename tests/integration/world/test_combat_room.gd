@@ -63,6 +63,10 @@ func test_a_hit_is_seen_and_felt() -> void:
 	assert_eq(sent.size(), 1, "one vibration per hit")
 
 
+func test_debug_builds_can_show_the_hit_shapes() -> void:
+	assert_eq(get_tree().get_nodes_in_group(DebugOverlay.HIT_VIEWS).size(), 1)
+
+
 func test_the_lock_only_knows_real_enemies_and_steers_attacks() -> void:
 	room.targeting.toggle_lock(room.player.global_position, room.camera_rig.view_origin(), room.camera_rig.view_forward())
 	var target: TargetPoint = room.targeting.locked_target()

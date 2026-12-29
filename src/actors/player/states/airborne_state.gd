@@ -18,6 +18,10 @@ func pursue(quarry: CombatActor) -> void:
 	_quarry = quarry
 
 
+func can_attack() -> bool:
+	return not _is_pursuing() or player.velocity.y <= player.combat_config.pursuit_attack_speed
+
+
 func move(intent: PlayerIntent, frames: float) -> void:
 	if _is_pursuing():
 		_follow(frames)

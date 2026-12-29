@@ -77,6 +77,10 @@ func _add_view() -> void:
 	var visual: Node = player.get_node_or_null("Visual")
 	if visual != null:
 		visual.add_child(WEAPON.visual_scene.instantiate())
+	if OS.is_debug_build():
+		var shapes := HitDebugView.new()
+		shapes.add_to_group(DebugOverlay.HIT_VIEWS)
+		add_child(shapes)
 	var hud: VitalsHud = HUD_SCENE.instantiate() as VitalsHud
 	add_child(hud)
 	hud.bind(player)
