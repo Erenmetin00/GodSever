@@ -3,9 +3,12 @@ class_name CombatClock extends Node
 ## Contract: Technical Architecture 6.4. Hitstop wins; among slows the strongest applies.
 
 const FRAMES_PER_SECOND: float = 60.0
+const EPSILON: float = 0.001
 
 var _hitstop_frames: float = 0.0
 var _slows: Dictionary[StringName, float] = {}
+## Remaining real frames of slows that end by themselves.
+var _slow_frames: Dictionary[StringName, float] = {}
 
 
 ## Physics ticks per authored frame (1 at 60 Hz, 2 at 120 Hz).
@@ -32,8 +35,22 @@ func set_slow(source: StringName, scale: float) -> void:
 	_slows[source] = clampf(scale, 0.0, 1.0)
 
 
+## Ends by itself after `frames` real frames outside hitstop. A new call from the same source replaces the old one.
+func add_timed_slow(source: StringName, scale: float, frames: float) -> void:
+	set_slow(source, scale)
+	_slow_frames[source] = frames
+
+
 func clear_slow(source: StringName) -> void:
 	_slows.erase(source)
+	_slow_frames.erase(source)
+
+
+## Forgets hitstop and slows, for respawning.
+func reset() -> void:
+	_hitstop_frames = 0.0
+	_slows.clear()
+	_slow_frames.clear()
 
 
 func is_in_hitstop() -> bool:
@@ -55,4 +72,9 @@ func advance() -> float:
 	if is_in_hitstop():
 		_hitstop_frames = maxf(_hitstop_frames - real_frames, 0.0)
 		return 0.0
-	return real_frames * current_scale()
+	var frames: float = real_frames * current_scale()
+	for source: StringName in _slow_frames.keys():
+		_slow_frames[source] -= real_frames
+		if _slow_frames[source] <= EPSILON:
+			clear_slow(source)
+	return frames

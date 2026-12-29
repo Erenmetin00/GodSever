@@ -34,9 +34,9 @@ Status: Phase 0 draft for review. **Canonical for** phase order, acceptance and 
 
 At 20 working days per month this is roughly **89–151 person-months, or 7–13 person-years**. AI assistance can considerably shorten programming, tools, tests and documentation, which together make up a small part. It hardly shortens final animation, sculpting and artistic approval. Consequences are in [PHASE_0_REPORT.md](../PHASE_0_REPORT.md) §8.
 
-## 3. Proposed changes to the given order (need approval)
+## 3. Changes to the given order (approved, D-46)
 
-The phase numbers from the brief are kept. Three overlaps are recommended:
+The phase numbers from the brief are kept. Three overlaps:
 
 | # | Problem | Proposal |
 |---|---|---|

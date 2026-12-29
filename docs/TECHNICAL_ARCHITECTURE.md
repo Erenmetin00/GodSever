@@ -1,6 +1,6 @@
 # GODSEVER — Technical Architecture
 
-Status: Phase 0 draft for review. **Canonical for** engine choices, folder structure, naming, contracts and schemas. No code exists yet; code blocks are contracts to implement, not excerpts.
+Status: matches the code of Phase 2, waiting for the owner's approval. **Canonical for** engine choices, folder structure, naming, contracts and schemas. Parts marked *planned* have no code yet.
 
 ## 1. Environment (inspected 2026-12-29)
 
@@ -22,12 +22,12 @@ Status: Phase 0 draft for review. **Canonical for** engine choices, folder struc
 |---|---|---|
 | Language | Statically typed GDScript | .NET absent; fastest iteration. GDExtension only for a hotspot proven by a profile |
 | Physics | Jolt, selected explicitly | Default for new projects since 4.6; do not rely on "DEFAULT" |
-| Renderer | Forward+, D3D12 on Windows, Vulkan as fallback | 4.6+ default for new projects; compare both in Phase 1 |
+| Renderer | Forward+, D3D12 on Windows, Vulkan as fallback | 4.6+ default for new projects; compared in Phase 1, D3D12 kept (D-30) |
 | Simulation | 60 Hz physics tick, physics interpolation on | Frame data maps 1:1 to ticks |
 | Shader stutter | Ubershaders, precompilation, shader baker in export | Built into the engine. **A headless export skips the baker silently**; use `tools/export_release.ps1`, which checks the result |
 | Tests | GUT 9.7.1 | Release listed for Godot 4.7.x |
 
-**Tick rate risk.** At 60 Hz with interpolation the picture can trail the simulation by up to one tick (16.7 ms), and the development monitor runs at 240 Hz. Phase 1 compares 60 and 120 Hz. Data stays in 60ths of a second either way, through the constant `CombatClock.TICKS_PER_FRAME` (1 or 2). 120 Hz halves the CPU time available per tick, see Performance Budget §2.
+**Tick rate risk.** At 60 Hz with interpolation the picture can trail the simulation by up to one tick (16.7 ms), and the development monitor runs at 240 Hz. Phase 1 compared both and stayed at 60 Hz (D-31). Data stays in 60ths of a second either way, through `CombatClock.frames_per_tick()` (1 or 0.5). 120 Hz halves the CPU time available per tick, see Performance Budget §2.
 
 **Upgrade policy.** Patch releases after a green test run. Minor releases only between phases and never after Phase 9. Every upgrade is a decision log entry.
 
@@ -45,18 +45,19 @@ Status: Phase 0 draft for review. **Canonical for** engine choices, folder struc
 ```
 GodSever/
 ├─ project.godot
-├─ AGENTS.md  README.md  PHASE_0_REPORT.md
+├─ AGENTS.md  README.md  PHASE_*_REPORT.md
 ├─ docs/
 ├─ addons/                 # third-party only, version recorded in the licence register
 ├─ src/
-│  ├─ core/                # clock, pools, save, scenes, settings, math
-│  ├─ combat/              # actions, hits, defence, resolver, stagger, style
+│  ├─ core/                # clock, input actions; planned: pools, save, scenes, settings
+│  ├─ combat/              # actions, hits, defence, lint; planned: style
 │  ├─ actors/
 │  │  ├─ player/           # controller, input, states
 │  │  ├─ enemies/          # shared AI, archetypes
-│  │  └─ bosses/           # framework, one subfolder per boss
-│  ├─ divinity/            # essences, resonances
-│  ├─ weapons/             # weapon mechanics
+│  │  └─ bosses/           # planned: framework, one subfolder per boss
+│  ├─ divinity/            # planned: essences, resonances
+│  ├─ weapons/             # weapon visuals, trails, path authoring; planned: mechanics
+│  ├─ feedback/            # turns fight events into sound, sparks, camera, rumble
 │  ├─ camera/  world/  narrative/  audio/  vfx/  ui/
 │  └─ debug/               # excluded from release exports
 ├─ data/                   # .tres, mirrors src/
@@ -64,7 +65,7 @@ GodSever/
 │  ├─ characters/  weapons/  environments/  vfx/  audio/  ui/
 ├─ scenes/                 # composed scenes: levels, hub, test rooms
 ├─ tests/
-│  ├─ unit/  integration/  scenarios/  performance/
+│  ├─ unit/  integration/  acceptance/  scenarios/  performance/
 └─ tools/                  # Python and editor scripts
 ```
 
@@ -89,7 +90,9 @@ IDs are lowercase with underscores; the documents print them in capitals with hy
 
 ## 6. Runtime structure
 
-### 6.1 Autoloads (complete list)
+### 6.1 Autoloads (complete list, all planned)
+
+Up to Phase 2 no autoload exists and none was needed.
 
 `Settings`, `SaveService`, `SceneRouter`, `AudioService`, `PoolService`, `GameState`, `DebugService` (stub in release). A new autoload needs a decision log entry. There is **no global event bus**: a `CombatContext` object is created per arena and handed to actors.
 
@@ -105,9 +108,9 @@ Player (CharacterBody3D)
 ├─ HitScanner           shape queries along the weapon path
 ├─ Hurtboxes (Area3D)
 ├─ DefenseComponent     i-frames, parry, guard, armour
-├─ HealthComponent  StaggerComponent  StatusComponent
-├─ LoadoutComponent     weapons, essences (player and Aetherion)
-└─ Visual               skeleton, AnimationTree, trails; may be removed without breaking logic
+├─ HealthComponent  PoiseComponent   planned: StatusComponent
+├─ LoadoutComponent     planned: weapons, essences (player and Aetherion)
+└─ Visual               placeholder bodies, trails; planned: skeleton, AnimationTree; may be removed without breaking logic
 ```
 
 Enemies replace `InputBuffer` with an `EnemyBrain`. Both feed the same `ActionRunner`. The last line is a testable requirement: **combat must run headless without `Visual`.**
@@ -120,10 +123,12 @@ Enemies replace `InputBuffer` with an `EnemyBrain`. Both feed the same `ActionRu
 4. `Motor` moves the actor.
 5. `HitScanner` collects contacts for all actors.
 6. `HitResolver` resolves **all** contacts together, so node order never decides who wins.
-7. Reactions, stagger, resources, style.
-8. Feedback is queued (hitstop from the next tick, sound, VFX, camera).
+7. Reactions, stagger, resources, style. Hitstop starts with the next tick.
+8. `FeedbackDirector` listens to `CombatContext`: sound and sparks at once, camera and rumble with the next rendered frame. It never writes to the simulation.
 
 A `CombatDirector` in each arena drives the sequence explicitly instead of trusting the scene tree order.
+
+**Freed actors.** An enemy that leaves is removed from the director and every owner forgets it in the same call (`CombatRoom.clear_enemies()`). A call on a freed object is only an error message in debug builds, but corrupts memory in the long run and crashed the release benchmark in 7 of 15 runs (K-28).
 
 ### 6.4 Time
 
@@ -132,7 +137,7 @@ A `CombatDirector` in each arena drives the sequence explicitly instead of trust
 ### 6.5 Hit detection
 
 - Hurtboxes are `Area3D` on their own collision layer. **Hitboxes are not nodes.** During active frames `HitScanner` runs `PhysicsDirectSpaceState3D.intersect_shape` along the path between the previous and current weapon pose, in substeps no longer than half the shape's thickness. This avoids tunnelling and the delay of overlap signals.
-- Weapon paths are **baked** from the animation into `HitPathData` by an editor tool. Hits therefore do not depend on blending and work headless. Before animations exist, simple hand-authored arcs use the same format.
+- Weapon paths will be **baked** from the animation (planned, Phase 3) into `HitPathData` by an editor tool. Hits therefore do not depend on blending and work headless. Before animations exist, simple hand-authored arcs use the same format.
 - Each action has a hit registry: a target is hit once per hit group.
 
 ### 6.6 Hit resolution
@@ -150,7 +155,7 @@ HitRequest ─► valid? ─► i-frames? ─► parry? ─► guard? ─► arm
 
 - AnimationTree: a small state machine for locomotion, OneShot layers for actions, additive layers for hit reactions. `ActionRunner` names the clip; transitions are set by the action, not by conditions in the tree.
 - Clips are played so that the authored frame data match. If a clip's length differs, the import check fails; the engine never stretches silently. Riposte skips the first half of the startup instead of speeding it up.
-- Movement in attacks comes from `motion_curve` in the action data. Details in Asset Pipeline §6.
+- Movement in attacks comes from `motion_keys` in the action data. Details in Asset Pipeline §6.
 - IK (engine modifiers such as `TwoBoneIK3D` and `LookAtModifier3D`) only for feet, gaze and hands, never for hit detection.
 
 ### 6.8 Camera
@@ -162,18 +167,24 @@ HitRequest ─► valid? ─► i-frames? ─► parry? ─► guard? ─► arm
 ```gdscript
 class_name ActionData extends Resource
 @export var id: StringName
-@export var priority: int                  # Combat Design §5.2
+@export var priority: int = 20             # Combat Design §5.2
 @export var startup_frames: int
 @export var active_frames: int
 @export var recovery_frames: int
-@export var cancel_frame: int = -1         # -1 = finisher
-@export_enum("FREE", "FIRM", "COMMIT") var commitment: int
-@export var animation: StringName
-@export var motion_curve: Curve3D          # local metres over the action
+@export var cancel_frame: int = FINISHER   # -1
+@export var commitment: Commitment         # FREE, FIRM, COMMIT
+@export var animation: StringName          # used from Phase 3 on
 @export var turn_limit_deg: float = 60.0
+@export var motion_keys: PackedVector2Array  # frame, metres forward (D-35)
 @export var hits: Array[HitData]
-@export var followups: Dictionary[StringName, StringName]   # slot -> action id
-@export var requires: Array[StringName]    # mastery, status
+@export var path: HitPathData              # one path for hit, visual and trail (D-36)
+@export var followups: Dictionary[StringName, StringName]   # input action -> action id
+@export var requires: Array[StringName]    # mastery, status; not read yet
+@export var is_air: bool
+@export var air_hold_frames: int
+@export var armour: HitData.Reaction       # reactions up to this strength are ignored ...
+@export var armour_first_frame: int        # ... during these frames
+@export var armour_last_frame: int
 
 class_name HitData extends Resource
 @export var group: int                     # one hit per target per group
@@ -182,16 +193,28 @@ class_name HitData extends Resource
 @export var power: float
 @export var stagger: float
 @export var attack_class: AttackClass      # NORMAL, CRUSHING, UNPARRYABLE, CLASH
-@export var flags: int                     # LAUNCH, GUARD_CRUSH, PULL, DERIVED ...
-@export var path: HitPathData
+@export var flags: int                     # LAUNCH, GUARD_CRUSH, DERIVED, SLAM; PULL is planned
+@export var reaction: Reaction             # strongest reaction this hit can cause
 @export var hitstop_frames: int
+@export var knockback_m: float
+@export var launch_height_m: float
 @export var feedback: ImpactFeedbackData
+
+class_name HitPathData extends Resource    # capsule in the actor's space, -Z forward
+@export var frames: PackedFloat32Array     # rising, first key is 0
+@export var grips: PackedVector3Array
+@export var directions: PackedVector3Array # unit vectors, grip to tip
+@export var length_m: float
+@export var radius_m: float
+@export var handle_m: float                # part next to the grip that does not hurt
 
 class_name WeaponData extends Resource
 @export var id: StringName
 @export var actions: Dictionary[StringName, ActionData]     # slot -> action
-@export var mechanic_script: GDScript      # WeaponMechanic
 @export var visual_scene: PackedScene
+@export var mechanic_script: GDScript      # planned: WeaponMechanic
+
+# Planned, no code yet:
 
 class_name EssenceData extends Resource
 @export var id: StringName
@@ -234,7 +257,7 @@ Resources are **read-only at runtime**. Changing state lives in components, sinc
 
 ## 8. Contracts
 
-GDScript has no interfaces; contracts are `@abstract` base classes kept as small as possible.
+GDScript has no interfaces; contracts are `@abstract` base classes kept as small as possible. The three below are planned.
 
 ```gdscript
 @abstract class_name EssenceCast extends RefCounted
@@ -258,11 +281,11 @@ GDScript has no interfaces; contracts are `@abstract` base classes kept as small
 
 | Contract | Guarantees |
 |---|---|
-| `ActionRunner.request(action) -> bool` | Never starts an illegal action. Emits `action_started`, `phase_changed`, `action_finished(reason)` |
-| `HitResolver.resolve(request, defence) -> HitResult` | Pure and deterministic |
+| `ActionRunner` | Owns the cancel rules; nobody repeats them. Emits `action_started`, `phase_changed`, `action_finished(action, reason)` |
+| `HitResolver.resolve(request, defence, config) -> HitResult` | Pure and deterministic |
 | `Motor` | The only writer of `velocity`; others submit requests |
-| `StatusComponent.apply(status, source)` | One instance per state; refuses `DERIVED` sources |
-| `PoolService.acquire(scene)` / `release(node)` | `reset_for_pool()` is called on every release |
+| Planned: `StatusComponent.apply(status, source)` | One instance per state; refuses `DERIVED` sources |
+| Planned: `PoolService.acquire(scene)` / `release(node)` | `reset_for_pool()` is called on every release |
 
 ## 9. AI
 
@@ -271,7 +294,7 @@ GDScript has no interfaces; contracts are `@abstract` base classes kept as small
 - **Seeded randomness** per fight, stored in recordings, so a fight can be repeated.
 - Navigation: `NavigationAgent3D` for regular enemies, direct steering inside boss arenas. Path updates at most every 12 ticks per enemy, staggered.
 
-## 10. Services
+## 10. Services (planned)
 
 **Save.** JSON in `user://saves/`, with `schema_version` and checksum. Write to a temporary file, check, rotate the old one into a backup, then rename. Loading tries the save, then the backup. Migrations are functions from version N to N+1, each with a stored test file. **Not** `.tres`: resource files can carry scripts and are unsafe as user data. Three slots, plus separate settings.
 
@@ -289,7 +312,7 @@ GDScript has no interfaces; contracts are `@abstract` base classes kept as small
 
 ## 11. Debugging tools
 
-Available from Phase 1–2: hit and hurt shapes, frame timeline of the current action, input buffer view, state history, local clocks, invulnerability colours, frame step, slow motion, spawn menu, boss phase jump, recording and replay of inputs with seed, on-screen budgets.
+Debug builds have an overlay with values of the fight and the current action (F3), hit shapes (F4), pause, single tick and slow motion (F5 to F7). Fights can be replayed with a seed in tests (`tests/scenarios`). Planned: spawn menu, boss phase jump, on-screen budgets.
 
 ## 12. Automated testing
 

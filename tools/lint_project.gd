@@ -40,6 +40,7 @@ func _check_script(file: String) -> void:
 	_errors.append_array(LintSourceRules.check_functions(file, text))
 	_errors.append_array(LintSourceRules.check_names(file, text))
 	_errors.append_array(LintSourceRules.check_access(file, text))
+	_errors.append_array(LintSimulationRules.check(file, text))
 
 
 func _check_project() -> void:

@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="SoundBank" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_bank.gd" id="1"]
+[ext_resource type="Script" path="res://src/audio/sound_event.gd" id="2"]
+[ext_resource type="Resource" path="res://data/audio/sound_light.tres" id="3"]
+[ext_resource type="Resource" path="res://data/audio/sound_heavy.tres" id="4"]
+[ext_resource type="Resource" path="res://data/audio/sound_aerial.tres" id="5"]
+[ext_resource type="Resource" path="res://data/audio/sound_launcher.tres" id="6"]
+[ext_resource type="Resource" path="res://data/audio/sound_finisher.tres" id="7"]
+[ext_resource type="Resource" path="res://data/audio/sound_player_hit.tres" id="8"]
+[ext_resource type="Resource" path="res://data/audio/sound_guard.tres" id="9"]
+[ext_resource type="Resource" path="res://data/audio/sound_guard_break.tres" id="10"]
+[ext_resource type="Resource" path="res://data/audio/sound_parry.tres" id="11"]
+[ext_resource type="Resource" path="res://data/audio/sound_perfect_dodge.tres" id="12"]
+[ext_resource type="Resource" path="res://data/audio/sound_guard_up.tres" id="13"]
+[ext_resource type="Resource" path="res://data/audio/sound_swing_light.tres" id="14"]
+[ext_resource type="Resource" path="res://data/audio/sound_swing_heavy.tres" id="15"]
+[ext_resource type="Resource" path="res://data/audio/sound_swing_aerial.tres" id="16"]
+[ext_resource type="Resource" path="res://data/audio/sound_dash.tres" id="17"]
+[ext_resource type="Resource" path="res://data/audio/sound_jump.tres" id="18"]
+[ext_resource type="Resource" path="res://data/audio/sound_land.tres" id="19"]
+[ext_resource type="Resource" path="res://data/audio/sound_telegraph_normal.tres" id="20"]
+[ext_resource type="Resource" path="res://data/audio/sound_telegraph_crushing.tres" id="21"]
+[ext_resource type="Resource" path="res://data/audio/sound_telegraph_unparryable.tres" id="22"]
+[ext_resource type="Resource" path="res://data/audio/sound_telegraph_clash.tres" id="23"]
+[ext_resource type="Resource" path="res://data/audio/sound_levy_death.tres" id="24"]
+
+[resource]
+script = ExtResource("1")
+events = Dictionary[StringName, ExtResource("2")]({
+&"light": ExtResource("3"),
+&"heavy": ExtResource("4"),
+&"aerial": ExtResource("5"),
+&"launcher": ExtResource("6"),
+&"finisher": ExtResource("7"),
+&"player_hit": ExtResource("8"),
+&"guard": ExtResource("9"),
+&"guard_break": ExtResource("10"),
+&"parry": ExtResource("11"),
+&"perfect_dodge": ExtResource("12"),
+&"guard_up": ExtResource("13"),
+&"swing_light": ExtResource("14"),
+&"swing_heavy": ExtResource("15"),
+&"swing_aerial": ExtResource("16"),
+&"dash": ExtResource("17"),
+&"jump": ExtResource("18"),
+&"land": ExtResource("19"),
+&"telegraph_normal": ExtResource("20"),
+&"telegraph_crushing": ExtResource("21"),
+&"telegraph_unparryable": ExtResource("22"),
+&"telegraph_clash": ExtResource("23"),
+&"levy_death": ExtResource("24")
+})

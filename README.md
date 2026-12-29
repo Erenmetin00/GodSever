@@ -2,11 +2,11 @@
 
 A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
 
-> **Status: Phase 1 (movement and camera), waiting for approval.** Playable: a grey test room with running, dashing, jumping, camera and lock-on. No combat yet.
+> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) in progress.** Playable: a grey test room with the greatsword, guard, parry and dodge against two dummies and one enemy. Characters, effects and sounds are placeholders.
 
 ## Start here
 
-1. [PHASE_1_REPORT.md](PHASE_1_REPORT.md) — current state, measurements, open points (Turkish); [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — design summary and risks
+1. [PHASE_2_REPORT.md](PHASE_2_REPORT.md) — current state, measurements, open points (Turkish); [PHASE_1_REPORT.md](PHASE_1_REPORT.md) — movement and camera; [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — design summary and risks
 2. [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md) — the game at a glance
 3. [docs/COMBAT_DESIGN.md](docs/COMBAT_DESIGN.md) — the core of the game
 4. [AGENTS.md](AGENTS.md) — rules for working on the project
@@ -23,6 +23,7 @@ A third-person stylish action game about stealing the powers of gods and using t
 | [Narrative](docs/NARRATIVE_BIBLE.md) (spoilers) | [Risks](docs/RISK_REGISTER.md) |
 | [Art direction](docs/ART_DIRECTION.md) | [Decisions](docs/DECISION_LOG.md) |
 | | [Licences](docs/ASSET_LICENSE_REGISTER.md) |
+| | [Known issues](docs/KNOWN_ISSUES.md) |
 
 ## Setup
 

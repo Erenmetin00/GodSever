@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/vfx/impact_view.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/vfx/impact_core.gdshader" id="2"]
+[ext_resource type="Shader" path="res://assets/vfx/impact_streaks.gdshader" id="3"]
+[ext_resource type="Shader" path="res://assets/vfx/ground_dust.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="core_material"]
+shader = ExtResource("2")
+
+[sub_resource type="ShaderMaterial" id="streak_material"]
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="dust_material"]
+shader = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="core_mesh"]
+material = SubResource("core_material")
+custom_aabb = AABB(-1.5, -1.5, -1.5, 3, 3, 3)
+
+[sub_resource type="QuadMesh" id="dust_mesh"]
+material = SubResource("dust_material")
+custom_aabb = AABB(-3, -0.1, -3, 6, 0.2, 6)
+orientation = 1
+
+[node name="ImpactView" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("core_mesh")
+
+[node name="Streaks" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+material_override = SubResource("streak_material")
+
+[node name="Dust" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("dust_mesh")

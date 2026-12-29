@@ -4,7 +4,7 @@ For everyone who changes this project, human or AI.
 
 ## Current state
 
-**Phase 1 (movement and camera) is built and waiting for the owner's approval.** Read [PHASE_1_REPORT.md](PHASE_1_REPORT.md). Do not start Phase 2 before that. Update this section at each phase change.
+**Phase 2 (core combat framework) is built and waits for the owner's approval** ([report](PHASE_2_REPORT.md)). Scope, ownership and interpretations: [docs/phases/PHASE_2_PLAN.md](docs/phases/PHASE_2_PLAN.md). Phase 1 was approved on 2026-12-29. Update this section at each phase change.
 
 ## Before you start
 
@@ -27,6 +27,7 @@ For everyone who changes this project, human or AI.
 | Asset creation | `docs/ASSET_PIPELINE.md` |
 | Limits | `docs/PERFORMANCE_BUDGET.md` |
 | Tests | `docs/QA_TEST_STRATEGY.md` |
+| Known problems, unverified features | `docs/KNOWN_ISSUES.md` |
 | Phases, acceptance | `docs/DEVELOPMENT_ROADMAP.md` |
 
 Once data exist as `.tres`, they are the truth for numbers; the tables in the documents are then the intended starting point. If documents contradict each other, report it; do not pick one silently.
@@ -69,13 +70,13 @@ Run in PowerShell 7 from the project folder. Godot must be in a path **without s
 
 | Purpose | Command |
 |---|---|
-| Everything: lint, unit, integration, acceptance (about 20 s) | `pwsh tools/run_tests.ps1` |
+| Everything: lint, frame data, unit, integration, acceptance, scenarios (about 40 s) | `pwsh tools/run_tests.ps1` |
 | Only some suites | `pwsh tools/run_tests.ps1 -Suites unit,acceptance` |
 | Prove that the runner detects failures | `pwsh tools/run_tests.ps1 -SelfTest` |
 | Release build | `pwsh tools/export_release.ps1` |
 | Benchmark build | `pwsh tools/export_release.ps1 -Preset Benchmark` |
-| Benchmark | `build\bench\bench.exe -- --bench=perf --out=<absolute path>` (or `--bench=latency`) |
+| Benchmark | `build\bench\bench.exe -- --bench=perf --out=<absolute path>` (or `--bench=crowd`, `--bench=latency`) |
 
 Never call GUT directly to judge a result: it returns 0 when a test file does not parse. Never run benchmarks next to other work.
 
-Debug builds: F3 values, F5 pause, F6 one tick, F7 slow motion.
+Debug builds: F3 values, F4 hit shapes, F5 pause, F6 one tick, F7 slow motion.

@@ -1,18 +1,36 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/actors/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://src/core/combat_clock.gd" id="2"]
-[ext_resource type="Script" path="res://src/actors/player/motor.gd" id="3"]
+[ext_resource type="Script" path="res://src/actors/motor.gd" id="3"]
 [ext_resource type="Resource" path="res://data/player/movement_config.tres" id="4"]
+
+[ext_resource type="Resource" path="res://data/player/player_combat_config.tres" id="5"]
+[ext_resource type="Script" path="res://src/combat/actions/action_runner.gd" id="6"]
+[ext_resource type="Script" path="res://src/combat/hits/hit_scanner.gd" id="7"]
+[ext_resource type="Script" path="res://src/combat/defence/defense_component.gd" id="8"]
+[ext_resource type="Resource" path="res://data/combat/defense_config.tres" id="9"]
+[ext_resource type="Script" path="res://src/combat/defence/health_component.gd" id="10"]
+[ext_resource type="Script" path="res://src/vfx/actor_body_view.gd" id="11"]
+[ext_resource type="Resource" path="res://data/combat/feedback/body_motion.tres" id="12"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.35
 height = 1.85
 
+[sub_resource type="CapsuleShape3D" id="hurt_shape"]
+radius = 0.3
+height = 1.75
+
 [sub_resource type="StandardMaterial3D" id="nose_material"]
 albedo_color = Color(0.95, 0.85, 0.55, 1)
 
+[sub_resource type="StandardMaterial3D" id="body_material"]
+albedo_color = Color(0.19, 0.08, 0.115, 1)
+roughness = 0.8
+
 [sub_resource type="CapsuleMesh" id="body_mesh"]
+material = SubResource("body_material")
 radius = 0.35
 height = 1.85
 
@@ -27,12 +45,38 @@ floor_constant_speed = true
 wall_min_slide_angle = 0.0
 script = ExtResource("1")
 config = ExtResource("4")
+combat_config = ExtResource("5")
+team = 0
 
 [node name="CombatClock" type="Node" parent="."]
 script = ExtResource("2")
 
 [node name="Motor" type="Node" parent="."]
 script = ExtResource("3")
+
+[node name="ActionRunner" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="HitScanner" type="Node" parent="."]
+script = ExtResource("7")
+
+[node name="DefenseComponent" type="Node" parent="."]
+script = ExtResource("8")
+config = ExtResource("9")
+has_hit_immunity = true
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("10")
+maximum = 1000.0
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
+shape = SubResource("hurt_shape")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
@@ -44,6 +88,11 @@ shape = SubResource("shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
 mesh = SubResource("body_mesh")
 
-[node name="FacingMarker" type="MeshInstance3D" parent="Visual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.3)
+[node name="FacingMarker" type="MeshInstance3D" parent="Visual/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -0.3)
 mesh = SubResource("nose_mesh")
+
+[node name="BodyView" type="Node" parent="Visual"]
+script = ExtResource("11")
+body_path = NodePath("../Body")
+config = ExtResource("12")

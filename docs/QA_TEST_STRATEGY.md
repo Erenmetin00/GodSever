@@ -1,6 +1,6 @@
 # GODSEVER — QA and Test Strategy
 
-Status: Phase 0 draft for review. No tests exist yet.
+Status: matches Phase 2. Current results are in the phase reports, not here.
 
 ## 1. Rules
 
@@ -21,7 +21,19 @@ Status: Phase 0 draft for review. No tests exist yet.
 | Exploratory | Feel, camera, edge cases | checklist | every build |
 | Playtests | Fun, fairness, comprehension | protocol §6 | Phases 3, 6, 8, 11, 15 |
 
-The unit and linter run should finish in under 60 s so that it actually gets used.
+The whole run should finish in under 60 s so that it actually gets used (about 40 s in Phase 2; suites run in parallel).
+
+What exists after Phase 2:
+
+| Suite of `run_tests.ps1` | Content |
+|---|---|
+| `lint` | Every script parses, no warnings |
+| `framedata` | Linter for actions, §3 |
+| `unit`, `integration` | Written by the authors of the code |
+| `acceptance` | Written independently, from the design documents. Includes `acceptance/combat`: every defence against every attack class, every window at 60 and 120 Hz |
+| `scenarios` | The same fight 100 times in 4 processes; all events must be equal, also without `Visual` |
+
+`-SelfTest` proves that the runner notices failures, broken files and endless loops.
 
 Command (needs PowerShell 7; Godot in a path without spaces). Do not call GUT directly to judge a result, because it returns 0 when a test file does not parse:
 
@@ -32,6 +44,8 @@ pwsh tools/run_tests.ps1
 GUT returns 0 when everything passes and 1 on failure. **Pending tests do not affect the return code**, so the count of pending tests is checked separately.
 
 ## 3. Data linters
+
+Existing: frame data, weapon balance and tables, fairness without the 36f of off-screen attacks and without rule 3 (K-24). The others are planned.
 
 | Linter | Checks |
 |---|---|
@@ -59,6 +73,8 @@ Target: 90% of branches in `src/combat` that hold pure logic. No coverage target
 ## 5. Scenarios
 
 Recorded inputs plus seed, run headless, with expected *events* rather than positions ("parry at tick 212, Resolve −40"). Minimum set: each weapon's strings, a clear of each boss without damage, all resonances. Physics may differ slightly between machines, so positions are compared with tolerance.
+
+**Benchmarks are tests of release builds too.** Release builds do not check calls on freed objects, so a fight must also run in an exported build, several times. Look at the exit code and at `not_valid_for_acceptance_because`, not only at the numbers: in Phase 2 one benchmark measured an empty room and another crashed now and then.
 
 ## 6. Playtests
 

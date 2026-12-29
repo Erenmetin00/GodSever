@@ -5,6 +5,9 @@ class_name PerfRunner extends Node
 ##   --out=<absolute path>  --warmup=10  --duration=60  --ticks=60  --vsync=off
 ##   --commit=<hash>  --load=res://<scene> (added next to the runner)
 
+## Nodes of a benchmark scene that measure something themselves. They have begin_measuring(),
+## bench_name(), bench_report() -> Dictionary and bench_objections() -> Array[String].
+const PARTS := &"bench_parts"
 const FRAME_LIMIT_MS: float = 16.7
 const HITCH_LIMIT_MS: float = 33.0
 const COMPILATION_SOURCES: Dictionary[String, RenderingServer.RenderingInfo] = {
@@ -14,6 +17,9 @@ const COMPILATION_SOURCES: Dictionary[String, RenderingServer.RenderingInfo] = {
 	"draw": RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,
 	"specialization": RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION,
 }
+
+## How many PARTS must report. A part whose script failed to load would otherwise be missing without a word.
+@export var expected_parts: int = 0
 
 var _args: BenchArgs
 var _warmup_usec: int
@@ -58,6 +64,7 @@ func _process(_delta: float) -> void:
 		_is_measuring = true
 		_started = now
 		_compilations_before = _compilations()
+		get_tree().call_group(PARTS, &"begin_measuring")
 	_last_frame = now
 
 
@@ -100,7 +107,19 @@ func _finish() -> void:
 		video_memory_mb = BenchStats.summarize(_video_memory_mb),
 		pipeline_compilations = {total = total, by_source = compilations},
 	}
+	_add_parts(report)
 	get_tree().quit(BenchSetup.finish(report, _args))
+
+
+func _add_parts(report: Dictionary) -> void:
+	var found: int = get_tree().get_nodes_in_group(PARTS).size()
+	if found < expected_parts:
+		(report.not_valid_for_acceptance_because as Array[String]).append(
+				"%d of %d measuring parts are missing" % [expected_parts - found, expected_parts])
+	for part: Node in get_tree().get_nodes_in_group(PARTS):
+		report[part.call(&"bench_name")] = part.call(&"bench_report")
+		var objections: Array[String] = part.call(&"bench_objections")
+		(report.not_valid_for_acceptance_because as Array[String]).append_array(objections)
 
 
 func _compilations() -> Dictionary:

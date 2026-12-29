@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundEvent" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/audio/sound_event.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx_tele_crushing_01.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+streams = Array[AudioStream]([ExtResource("2")])
+volume_db = -2.0
+pitch_spread = 0.0
+max_voices = 3
+bus = &"Telegraph"
+lead_frames = 0.0

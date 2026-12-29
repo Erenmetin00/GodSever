@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_attack_data.gd" id="1_mit3c"]
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_config.gd" id="2_ot3n6"]
+
+[resource]
+script = ExtResource("2_ot3n6")
+max_health = 1000.0
+get_up_frames = 20.0
+air_hold_frames = 10.0
+air_pop_m = 0.3
+slam_speed = 28.0
+knockback_sweep_share = 0.35
+death_slide_frames = 24.0
+is_stationary = true
+return_after_frames = 90.0
+refill_after_frames = 180.0
+is_immortal = true

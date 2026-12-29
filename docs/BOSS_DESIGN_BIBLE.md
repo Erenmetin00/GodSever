@@ -39,7 +39,7 @@ Selector rules: scores combine range band, angle, recent use, player state and p
 
 ## 3. Health budget
 
-`Health = 122 DPS × WeaponLevel × Build × 0.45 uptime × target seconds`, rounded. "Target seconds" is the pure fighting time of a successful first clear.
+`Health = 122 DPS × WeaponLevel × Build × 0.45 uptime × target seconds`, rounded. "Target seconds" is the pure fighting time of a successful first clear. The table was made with 122 DPS; the exact value of the Greatsword is 125 (Weapon Bible §1.2), so real times are about 2.4% shorter. The health values stay until the Phase 6 slice measures them.
 
 | Boss | WeaponLevel | Build | Target s | Health | Resolve |
 |---|---|---|---|---|---|

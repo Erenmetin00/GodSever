@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlayerCombatConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/actors/player/player_combat_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+attack_brake_frames = 4.0
+air_attack_brake_frames = 8.0
+dash_attack_frame = 10.0
+air_dash_attack_frame = 8.0
+enemy_gap_m = 0.15
+ledge_margin_m = 0.1
+pursuit_distance_m = 1.3
+pursuit_approach_frames = 6.0
+pursuit_attack_speed = 9.5
+knockback_sweep_share = 0.35
+knockback_ease = 3.0

@@ -30,16 +30,16 @@ S / A / R = startup, active and recovery frames. C = Cancel frame. Pow = Power s
 
 ### 1.2 Balance rule
 
-`String DPS = ΣPow(L) ÷ ((ΣC of all but the last light + Total of the last) ÷ 60)` must land in **100–125**. Position in the band is the price of a role: reach, area and safety cost damage. String stagger, calculated the same way, runs from 17 to 24.4 per second and averages about 21; the Greatsword must stay highest.
+`String DPS = ΣPow(L) ÷ ((Σ(C − 1) of all but the last light + Total of the last) ÷ 60)` must land in **100–125**. It is C − 1 because the next light already plays its first frame *on* the Cancel frame (Combat Design §2). Hitstop is not included. Position in the band is the price of a role: reach, area and safety cost damage. String stagger, calculated the same way, runs from 17.5 to 25.3 per second and averages about 21.6; the Greatsword must stay highest. **Open:** by this counting the Gauntlets (25.3) are slightly above the Greatsword (25.0), see K-29.
 
 | Weapon | Role | String DPS | Reach | Strength | Weakness |
 |---|---|---|---|---|---|
-| Greatsword | Stagger, big punish | 122 | 3.2 m | Resolve damage, armour | Slow startup |
-| Twin Blades | Ichor engine, mobility | 114 | 1.9 m | Hit count, cancels | Low stagger, short reach |
-| Scythe | Crowd control | 111 | 3.6 m arc | Area, gathering | Weak at point-blank |
-| Gauntlets | Close pressure, parry | 117 | 1.5 m | Fast stagger, guard crush | Shortest reach |
-| Chainblade | Range, repositioning | 104 | 6.0 m | Control of distance | Lowest damage |
-| Spear | Precision, air | 119 | 4.0 m tip | Sweet spot, safe pokes | Narrow, poor vs groups |
+| Greatsword | Stagger, big punish | 125 | 3.2 m | Resolve damage, armour | Slow startup |
+| Twin Blades | Ichor engine, mobility | 120 | 1.9 m | Hit count, cancels | Low stagger, short reach |
+| Scythe | Crowd control | 114 | 3.6 m arc | Area, gathering | Weak at point-blank |
+| Gauntlets | Close pressure, parry | 123 | 1.5 m | Fast stagger, guard crush | Shortest reach |
+| Chainblade | Range, repositioning | 107 | 6.0 m | Control of distance | Lowest damage |
+| Spear | Precision, air | 124 | 4.0 m tip | Sweet spot, safe pokes | Narrow, poor vs groups |
 
 ## 2. Greatsword — "Oathbreaker" (starting weapon)
 

@@ -48,3 +48,14 @@ func test_game_speed_option_slows_the_clock_once() -> void:
 	var frames: float = clock.advance()
 	Engine.time_scale = 1.0
 	assert_almost_eq(frames, 0.5 / CombatClock.ticks_per_frame(), 0.0001)
+
+
+func test_timed_slow_ends_by_itself_and_waits_for_hitstop() -> void:
+	var timed := CombatClock.new()
+	autofree(timed)
+	timed.add_timed_slow(&"dodge", 0.3, 3.0)
+	timed.add_hitstop(2.0)
+	var passed: Array[float] = []
+	for i: int in 7:
+		passed.append(snappedf(timed.advance(), 0.01))
+	assert_eq(passed, [0.0, 0.0, 0.3, 0.3, 0.3, 1.0, 1.0] as Array[float])

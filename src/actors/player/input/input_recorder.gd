@@ -5,10 +5,12 @@ class_name InputRecorder extends RefCounted
 ## Every call that fills or ages the buffer is stored in order. What the simulation does to the buffer (consume,
 ## hitstop) is not, because a replay runs the same simulation again.
 ##
-## A tick is [move x, move y, view yaw, held flags, operations]. Yaw and frames are 64-bit floats that must come back
+## A tick is [move x, move y, view yaw, held flags, operations, lock direction]; the last one is [x, y, z] or [] without
+## a lock. Yaw and frames are 64-bit floats that must come back
 ## bit by bit, but Godot's JSON reader is off by one bit for some of them; they are stored as hexadecimal text.
 
-const VERSION: int = 1
+## 2: lock direction added.
+const VERSION: int = 2
 const FLAG_DASH_HELD: int = 1
 const FLAG_JUMP_HELD: int = 2
 const OP_ADVANCE: String = "a"
@@ -48,7 +50,11 @@ func capture(intent: PlayerIntent) -> void:
 	var flags: int = (
 		(FLAG_DASH_HELD if intent.dash_held else 0) | (FLAG_JUMP_HELD if intent.jump_held else 0)
 	)
-	_ticks.append([intent.move.x, intent.move.y, encode_float(intent.view_yaw), flags, _operations])
+	var lock: Vector3 = intent.lock_direction
+	_ticks.append([
+		intent.move.x, intent.move.y, encode_float(intent.view_yaw), flags, _operations,
+		[] if lock.is_zero_approx() else [lock.x, lock.y, lock.z],
+	])
 	_operations = []
 
 

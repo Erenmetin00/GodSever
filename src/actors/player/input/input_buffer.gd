@@ -24,6 +24,7 @@ const FAMILIES: Dictionary[StringName, Family] = {
 	InputActions.DASH: Family.DEFENCE,
 	InputActions.GUARD: Family.DEFENCE,
 	InputActions.JUMP: Family.MOVEMENT,
+	InputActions.SALVE: Family.MOVEMENT,
 	InputActions.ESSENCE_1: Family.DIVINE,
 	InputActions.ESSENCE_2: Family.DIVINE,
 	InputActions.ESSENCE_3: Family.DIVINE,
@@ -49,6 +50,7 @@ const PRIORITIES: Dictionary[StringName, int] = {
 	InputActions.DASH: 60,
 	InputActions.GUARD: 50,
 	InputActions.JUMP: 40,
+	InputActions.SALVE: 35,
 	InputActions.ESSENCE_1: 30,
 	InputActions.ESSENCE_2: 30,
 	InputActions.ESSENCE_3: 30,
@@ -137,6 +139,14 @@ func consume(legal_actions: Array[StringName]) -> BufferedInput:
 			best = entry
 	_entries.erase(best)
 	return best
+
+
+## Real frames for which a stored press of `action` can still be used, -1 when there is none.
+func frames_left(action: StringName) -> float:
+	for entry: BufferedInput in _entries:
+		if entry.action == action:
+			return entry.window_frames - entry.age_frames
+	return -1.0
 
 
 func has(action: StringName) -> bool:

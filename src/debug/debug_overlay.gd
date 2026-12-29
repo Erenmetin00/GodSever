@@ -1,13 +1,19 @@
 class_name DebugOverlay extends CanvasLayer
-## F3 shows live values of the player, the lock and the engine.
+## F3 shows live values of the player, the fight, the lock and the engine. F4 shows hit shapes.
 ## Reads public contract members only and changes nothing. Any reference may be missing.
 
 const KEY_TOGGLE: Key = KEY_F3
+const KEY_HIT_SHAPES: Key = KEY_F4
+## Nodes that draw hit and hurt shapes; each has a property `enabled`.
+const HIT_VIEWS := &"hit_debug_views"
 const NONE := "-"
 
 @export var player: Player
 @export var targeting: TargetingService
 @export var stepper: FrameStepper
+
+var _combat := CombatReadout.new()
+var _shows_hits: bool = false
 
 @onready var _label: Label = %Values
 
@@ -19,9 +25,16 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.physical_keycode == KEY_TOGGLE:
-		toggle()
-		get_viewport().set_input_as_handled()
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_TOGGLE:
+			toggle()
+		KEY_HIT_SHAPES:
+			toggle_hit_shapes()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func toggle() -> void:
@@ -31,6 +44,32 @@ func toggle() -> void:
 		_label.text = describe()
 
 
+func shows_hit_shapes() -> bool:
+	return _shows_hits
+
+
+func toggle_hit_shapes() -> void:
+	_shows_hits = not _shows_hits
+	for view: Node in get_tree().get_nodes_in_group(HIT_VIEWS):
+		view.set(&"enabled", _shows_hits)
+	# Enemies that appear later must follow. Unused, the tool is connected to nothing.
+	if _shows_hits:
+		get_tree().node_added.connect(_on_node_added)
+	else:
+		get_tree().node_added.disconnect(_on_node_added)
+
+
+## Deferred, because a node may join the group in its _ready().
+func _on_node_added(node: Node) -> void:
+	_enable_view.call_deferred(node)
+
+
+## Untyped, because the node may be gone by now.
+func _enable_view(node: Variant) -> void:
+	if is_instance_valid(node) and (node as Node).is_in_group(HIT_VIEWS):
+		(node as Node).set(&"enabled", _shows_hits)
+
+
 func _process(_delta: float) -> void:
 	_label.text = describe()
 
@@ -38,8 +77,9 @@ func _process(_delta: float) -> void:
 func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append_array(_player_lines())
+	lines.append_array(_combat.lines(player, targeting))
 	lines.append("lock       %s" % _lock_text())
-	lines.append("debug run  %s" % _stepper_text())
+	lines.append("debug run  %s, hit shapes %s" % [_stepper_text(), "on" if _shows_hits else "off"])
 	lines.append_array(_engine_lines())
 	return "\n".join(lines)
 

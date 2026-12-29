@@ -1,6 +1,6 @@
 # GODSEVER — Performance Budget
 
-Status: Phase 0 draft for review. These are limits to design against. **Only the empty arena, the grey test room and software latency have been measured** ([Phase 1 report](../PHASE_1_REPORT.md)); click-to-photon latency has not. Phase 6 replaces estimates with data.
+Status: Phase 0 draft for review. These are limits to design against. **Only the empty arena, the grey test room, software latency and a fight of 8 placeholder enemies have been measured** ([Phase 1](../PHASE_1_REPORT.md), [Phase 2](../PHASE_2_REPORT.md)); click-to-photon latency has not. Phase 6 replaces estimates with data.
 
 ## 1. Target
 

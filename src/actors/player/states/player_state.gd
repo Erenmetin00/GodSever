@@ -1,5 +1,5 @@
 @abstract class_name PlayerState extends RefCounted
-## One movement state. Player decides about presses, the state says what is legal and moves the body.
+## One state of Kael. Player decides about presses, the state says what is legal and moves the body.
 
 var player: Player
 
@@ -19,6 +19,11 @@ func exit(_intent: PlayerIntent) -> void:
 	pass
 
 
+## Start of a tick, before presses are resolved. Must not move the body.
+func decide() -> void:
+	pass
+
+
 ## True when the state has run its course; checked before presses are resolved.
 func is_finished() -> bool:
 	return false
@@ -32,4 +37,30 @@ func can_dash() -> bool:
 	return player.has_dash()
 
 
+## The design names no guard in the air (Combat Design 6, Aerial).
+func can_guard() -> bool:
+	return player.motor.grounded
+
+
+func can_attack() -> bool:
+	return true
+
+
+## Everything but attacks, which also depend on the weapon.
+func legal_actions() -> Array[StringName]:
+	var legal: Array[StringName] = []
+	if can_dash():
+		legal.append(InputActions.DASH)
+	if can_guard():
+		legal.append(InputActions.GUARD)
+	if can_jump():
+		legal.append(InputActions.JUMP)
+	return legal
+
+
 @abstract func move(intent: PlayerIntent, frames: float) -> void
+
+
+## State to be in after the body has moved, for states that depend on ground contact.
+func after_contact() -> StringName:
+	return id()
