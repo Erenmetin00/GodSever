@@ -24,7 +24,7 @@ func fight() -> bool:
 
 ## One hit in two ticks from now. `weight` as in the data of the weapon.
 func strike(weight: float, reaction: HitData.Reaction, height: float = 0.0) -> void:
-	var action: ActionData = ProbeActor.blast(2, HitData.AttackClass.NORMAL, reaction, 1.0)
+	var action: ActionData = ProbeActor.blast(2, HitData.AttackClass.NORMAL, reaction, 1.0, 30.0)
 	action.recovery_frames = 1
 	action.hits[0].juggle_weight = weight
 	action.hits[0].hitstop_frames = 0
@@ -33,7 +33,9 @@ func strike(weight: float, reaction: HitData.Reaction, height: float = 0.0) -> v
 	# Poise is another rule.
 	action.hits[0].stagger = 1000.0
 	_friend.attack(action)
+	var before: int = _bench.hits_on(&"levy").size()
 	_bench.step(4)
+	assert_eq(_bench.hits_on(&"levy").size(), before + 1, "every strike connects once")
 
 
 func is_flying() -> bool:
