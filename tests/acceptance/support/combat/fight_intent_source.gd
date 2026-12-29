@@ -10,7 +10,9 @@ var move_world: Vector3 = Vector3.ZERO
 ## Locked target and the actor that looks at it.
 var lock_target: Node3D
 var lock_origin: Node3D
-## One entry per tick: [move, lock direction, operations].
+## Soft target, as PlayerIntent.aim_direction.
+var aim_world: Vector3 = Vector3.ZERO
+## One entry per tick: [move, lock direction, operations, aim direction].
 var recording: Array[Array] = []
 
 var _operations: Array[Array] = []
@@ -47,6 +49,7 @@ func sample() -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	intent.move = entry[0]
 	intent.lock_direction = entry[1]
+	intent.aim_direction = entry[3]
 	intent.dash_held = InputActions.DASH in _held
 	intent.jump_held = InputActions.JUMP in _held
 	return intent
@@ -55,8 +58,8 @@ func sample() -> PlayerIntent:
 func _next_entry() -> Array:
 	if _replay_index >= 0:
 		_replay_index += 1
-		return _replay[_replay_index - 1] if _replay_index <= _replay.size() else [Vector2.ZERO, Vector3.ZERO, []]
-	var entry: Array = [Vector2(move_world.x, -move_world.z), _lock_direction(), _operations]
+		return _replay[_replay_index - 1] if _replay_index <= _replay.size() else [Vector2.ZERO, Vector3.ZERO, [], Vector3.ZERO]
+	var entry: Array = [Vector2(move_world.x, -move_world.z), _lock_direction(), _operations, aim_world]
 	recording.append(entry)
 	_operations = []
 	return entry

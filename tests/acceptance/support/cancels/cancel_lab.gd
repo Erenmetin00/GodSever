@@ -259,11 +259,9 @@ func _run_to(rules: CancelRules, frame: int) -> bool:
 
 ## Without the contact it claims to have, a cell would prove nothing.
 func _check_contact(rules: CancelRules, contact: CancelRules.Contact, frame: int) -> void:
-	if frame <= rules.last_active():
+	if rules.slot == CancelRules.HOLD or frame <= rules.last_active():
 		return
 	var wanted: HitResult.Outcome = O.GUARDED if contact == CancelRules.Contact.GUARDED else O.HIT
-	if rules.slot == CancelRules.HOLD:
-		return
 	var is_right: bool = _bench.hits.is_empty() if contact == CancelRules.Contact.WHIFF else (
 		not _bench.hits.is_empty() and _bench.hits[0].outcome == wanted)
 	if not is_right:

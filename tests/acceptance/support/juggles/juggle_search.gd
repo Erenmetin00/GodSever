@@ -13,6 +13,10 @@ const ENDLESS_FRAMES: float = 900.0
 const MAX_OPENING: int = 3
 const START := "start"
 
+## What counts as going on: the enemy has not stood since it went down (I-27), a standing enemy keeps reacting, or the
+## enemy, standing or not, never got one whole tick for itself. Only the first one is forbidden.
+enum Goal { JUGGLE, GROUND_STRING, LOCK }
+
 var lab: JuggleLab
 var width: int = 24
 var max_depth: int = 60
@@ -22,8 +26,7 @@ var budget_ms: int = 0
 ## Known way to take the enemy down. Every step of it is one more start, because a shield or much poise would cost a
 ## blind search most of its depth.
 var opening: String = ""
-## Follow ground strings against a standing enemy instead of juggles.
-var on_the_ground: bool = false
+var goal: Goal = Goal.JUGGLE
 
 var tried: int = 0
 var moments: int = 0
@@ -132,11 +135,11 @@ func _expand(node: Array, next: Array[Array]) -> void:
 
 
 func _frames() -> float:
-	return lab.bound_frames if on_the_ground else lab.down_frames
+	return lab.down_frames if goal == Goal.JUGGLE else lab.bound_frames
 
 
 func _note(line: String) -> void:
-	if on_the_ground and lab.down_frames > 0.0:
+	if goal == Goal.GROUND_STRING and lab.down_frames > 0.0:
 		return
 	if _frames() > longest_frames:
 		longest_frames = _frames()
@@ -147,9 +150,13 @@ func _note(line: String) -> void:
 
 
 func _goes_on(line: String) -> bool:
-	if on_the_ground:
-		return not lab.has_come_free and not lab.is_down() and (lab.is_bound() or line.length() < MAX_OPENING)
-	return not lab.has_stood_up and (lab.is_down() or line.length() < maxi(MAX_OPENING, opening.length()))
+	var is_opening: bool = line.length() < maxi(MAX_OPENING, opening.length())
+	match goal:
+		Goal.JUGGLE:
+			return not lab.has_stood_up and (lab.is_down() or is_opening)
+		Goal.GROUND_STRING:
+			return not lab.has_come_free and not lab.is_down() and (lab.is_bound() or is_opening)
+	return not lab.has_come_free and (lab.is_bound() or is_opening)
 
 
 ## Half of the places for the longest lines, half for a seeded choice of the rest.

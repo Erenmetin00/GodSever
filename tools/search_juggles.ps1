@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Looks much further for endless juggles than the normal test run: every enemy, with and without a wall, in 7 processes.
+Looks much further for endless juggles than the normal test run: every enemy, with and without a wall, in 8 processes.
 Takes long; run it alone. Prints one JUGGLES line per case. Exit code 0 only if every case ended without a finding.
 
 .EXAMPLE

@@ -4,10 +4,12 @@ extends GutTest
 
 const DEPTH_VARIABLE := "GODSEVER_JUGGLES"
 const WEIGHT := "res://src/combat/defence/juggle_weight.gd"
-## [enemy, in front of a wall, ground strings instead of juggles].
+const GOALS := JuggleSearch.Goal
+## [enemy, in front of a wall, goal].
 const CASES: Array[Array] = [
-	["levy", false, false], ["levy", true, false], ["lancer", false, false], ["shieldbearer", false, false],
-	["lancer", true, false], ["shieldbearer", true, false], ["levy", false, true],
+	["levy", false, GOALS.JUGGLE], ["levy", true, GOALS.JUGGLE], ["lancer", false, GOALS.JUGGLE],
+	["shieldbearer", false, GOALS.JUGGLE], ["lancer", true, GOALS.JUGGLE], ["shieldbearer", true, GOALS.JUGGLE],
+	["levy", false, GOALS.GROUND_STRING], ["levy", false, GOALS.LOCK],
 ]
 ## A way through poise and guard value (Boss Bible 12), in the letters of JuggleLab.
 const OPENINGS: Dictionary[String, String] = {"levy": "B", "lancer": "BB", "shieldbearer": "1HB"}
@@ -22,8 +24,9 @@ func after_all() -> void:
 
 
 func test_combos(case: Array = use_parameters(TestParts.mine(CASES))) -> void:
-	var what: String = "%s%s%s" % [case[0], " at a wall" if case[1] else "", ", ground strings" if case[2] else ""]
-	if not case[2] and not ResourceLoader.exists(WEIGHT):
+	var is_judged: bool = case[2] == GOALS.JUGGLE
+	var what: String = "%s%s, %s" % [case[0], " at a wall" if case[1] else "", GOALS.find_key(case[2]).to_lower()]
+	if is_judged and not ResourceLoader.exists(WEIGHT):
 		_wait(what + ": juggle weight does not exist yet (enemies)")
 		return
 	if not ResourceLoader.exists(CombatKit.ENEMIES % case[0]):
@@ -36,14 +39,14 @@ func test_combos(case: Array = use_parameters(TestParts.mine(CASES))) -> void:
 		fail_test("%s: %s" % [what, lab.finish()])
 		return
 	var search := JuggleSearch.new(lab)
-	search.on_the_ground = case[2]
-	search.opening = "" if case[2] else OPENINGS[case[0]]
+	search.goal = case[2]
+	search.opening = OPENINGS[case[0]] if is_judged else ""
 	search.width = 400 if _is_deep else 6
 	search.run()
 	_checked += 1
 	print("JUGGLES %s: moves=%s %s" % [what, "".join(lab.moves), search.summary()])
-	if case[2]:
-		# I-27 allows long ground strings. The number is reported, not judged.
+	if not is_judged:
+		# I-27 allows both. The number is reported, not judged.
 		assert_gt(search.longest_hits, 0, "a string hits")
 	else:
 		assert_eq(search.endless_line, "", what + ": endless juggle, see JuggleLab for the letters")
