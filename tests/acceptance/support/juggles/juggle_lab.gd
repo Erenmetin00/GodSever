@@ -133,8 +133,12 @@ func _tick() -> void:
 	_bench.step()
 	_bench.source.recording.clear()
 	var frames: float = CombatClock.frames_per_tick()
+	# Judged after the tick. An enemy that is launched again in the very tick in which it stands has not stood for anyone
+	# who watches, and has not had a moment to act.
 	if is_down():
 		down_frames += frames
+	elif down_frames > 0.0:
+		has_stood_up = true
 	if is_bound():
 		bound_frames += frames
 	elif bound_frames > 0.0:
@@ -192,10 +196,6 @@ func _built_moves() -> Array[String]:
 
 
 func _listen() -> void:
-	# A signal, because the enemy may be hit in the very tick in which it stands.
-	enemy.connect(&"state_changed", func(before: StringName, now: StringName) -> void:
-		if before in DOWN and now not in DOWN:
-			has_stood_up = true)
 	player.connect(&"dash_started", func(_air: bool) -> void: _started += 1)
 	player.connect(&"jumped", func(_air: bool) -> void: _started += 1)
 	_bench.director.context.action_started.connect(func(actor: CombatActor, _action: ActionData) -> void:
