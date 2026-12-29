@@ -19,7 +19,7 @@ func lab(slot: StringName, rate: int = 60, runner: GDScript = null) -> CancelLab
 	return result
 
 
-func test_actions_from_the_table_pass(slot: StringName = use_parameters([&"pl", &"th", &"hc", &"wa", &"sw"])) -> void:
+func test_actions_from_the_table_pass(slot: StringName = use_parameters([&"pl", &"th", &"wa", &"sw"])) -> void:
 	var measured: CancelLab = await lab(slot)
 	assert_gt(measured.checked, 500, "cells")
 	var findings: Array[String] = measured.finish()
@@ -57,7 +57,7 @@ func test_unbuilt_answers_wait_instead_of_passing() -> void:
 		measured.check(&"l1")
 		measured.check(&"h")
 	assert_has(measured.unbuilt, CancelRules.Kind.HEAVY)
-	assert_gt(measured.waiting, CancelLab.cells_of(CancelRules.new(&"h", measured.table)))
+	assert_gt(measured.waiting, CancelRules.new(&"h", measured.table).cell_count())
 	assert_eq(measured.finish(), [] as Array[String])
 
 
@@ -68,7 +68,7 @@ func test_parts_share_every_case_once() -> void:
 		var all: Array = []
 		for part: Array in CancelPlan.parts(table, count):
 			all.append_array(part)
-		assert_eq(all.size(), 32)
-		for slot: StringName in table:
+		assert_eq(all.size(), 34)
+		for slot: StringName in CancelPlan.slots(table):
 			for rate: int in CancelPlan.RATES:
 				assert_eq(all.count([slot, rate]), 1)

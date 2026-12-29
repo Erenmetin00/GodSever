@@ -1,9 +1,10 @@
 class_name CancelLab extends FightMeasures
 ## Presses every follow-up in every frame of an action, with the real player in the real tick order.
 ##
-## A cell is one frame of one action, one follow-up and one kind of contact. Cells in which the press must act are
-## played one by one. A run of cells in which it must wait is played once with a new press in every tick: each press
-## that starts nothing proves its own cell, and the first one that acts must fall on the first legal frame.
+## A cell is one frame of one action, one follow-up and one kind of contact. Where the press must act, the fight is
+## taken back to that frame (WorldState) and pressed there, cell by cell. A run of cells in which the press must wait is
+## played from the start with a new press in every tick: each press that starts nothing proves its own cell, and the
+## first one that acts must fall on the first legal frame.
 ## Frames are counted here from the actor's own time, never read from ActionRunner.
 
 const K := CancelRules.Kind
@@ -14,14 +15,6 @@ const PLUNGE_HEIGHT_M: float = 4.0
 const DISTANCE_M: float = 1.6
 const MAX_TICKS: int = 400
 const SETTLE_TICKS: int = 3
-const DIRECTIONS := BufferedInput.Direction
-const PRESSES: Dictionary[CancelRules.Kind, Array] = {
-	K.DASH: [InputActions.DASH, DIRECTIONS.NEUTRAL], K.GUARD: [InputActions.GUARD, DIRECTIONS.NEUTRAL],
-	K.JUMP: [InputActions.JUMP, DIRECTIONS.NEUTRAL], K.LIGHT: [InputActions.LIGHT, DIRECTIONS.NEUTRAL],
-	K.HEAVY: [InputActions.HEAVY, DIRECTIONS.NEUTRAL], K.HEAVY_TOWARD: [InputActions.HEAVY, DIRECTIONS.TOWARD],
-	K.HEAVY_BACK: [InputActions.HEAVY, DIRECTIONS.BACK], K.ART: [InputActions.WEAPON_ART, DIRECTIONS.NEUTRAL],
-	K.SEVER: [InputActions.SEVER, DIRECTIONS.NEUTRAL],
-}
 
 ## Slot -> action of the weapon under test. Missing slots cannot be measured.
 var weapon: WeaponData
@@ -71,37 +64,67 @@ func open() -> bool:
 	return true
 
 
-## Cells of one action at the current tick rate, whether measured or not.
-static func cells_of(rules: CancelRules) -> int:
-	return (rules.total() - 1) * K.size() * CancelRules.Contact.size()
-
-
 func check(slot: StringName) -> void:
 	var rules := CancelRules.new(slot, table)
-	if weapon.slot(slot) == null:
-		waiting += cells_of(rules)
+	if weapon.slot(CancelRules.CHARGED if slot == CancelRules.HOLD else slot) == null:
+		waiting += rules.cell_count()
 		return
-	for contact: CancelRules.Contact in CancelRules.Contact.values():
-		for kind: CancelRules.Kind in K.values():
-			_check_kind(rules, contact, kind)
+	for contact: CancelRules.Contact in rules.contacts():
+		_press_where_legal(rules, contact)
+		for kind: CancelRules.Kind in rules.kinds():
+			_wait_where_illegal(rules, contact, kind)
 
 
-func _check_kind(rules: CancelRules, contact: CancelRules.Contact, kind: CancelRules.Kind) -> void:
-	var frame: int = 2
+## One walk through the action. In every frame all legal follow-ups are pressed, each from the same moment.
+func _press_where_legal(rules: CancelRules, contact: CancelRules.Contact) -> void:
+	if not _begin(rules, contact):
+		return
+	for frame: int in range(rules.first() + 1, rules.total() + 1):
+		var legal: Array = rules.kinds().filter(func(kind: CancelRules.Kind) -> bool:
+			return rules.answer(kind, frame, contact) != CancelRules.NOTHING)
+		if legal.is_empty():
+			continue
+		if not _run_to(rules, frame):
+			return
+		_check_contact(rules, contact, frame)
+		# At 120 Hz every other cell is pressed in the second half of its frame.
+		if ticks(1) > 1 and frame % 2 == 0:
+			_step(rules)
+		var moment: WorldState = WorldState.of([_bench.source, _bench.player, _target, _bench.director.context] as Array[Object])
+		var own_times: Dictionary = _bench._local.duplicate()
+		for kind: CancelRules.Kind in legal:
+			var wanted: StringName = rules.answer(kind, frame, contact)
+			if not _can_measure(kind, wanted):
+				waiting += 1
+				continue
+			_press(kind)
+			_step(rules)
+			checked += 1
+			if _seen != [wanted]:
+				_report(rules, contact, kind, frame, "gave %s, expected %s" % [_seen, wanted])
+			_go_back(moment, own_times)
+
+
+func _go_back(moment: WorldState, own_times: Dictionary) -> void:
+	moment.restore()
+	_bench._local.assign(own_times)
+	_target.was_severed = false
+	_seen.clear()
+	for collider: CollisionObject3D in _bench._colliders:
+		collider.force_update_transform()
+
+
+func _wait_where_illegal(rules: CancelRules, contact: CancelRules.Contact, kind: CancelRules.Kind) -> void:
+	var frame: int = rules.first() + 1
 	while frame <= rules.total():
-		var wanted: StringName = rules.answer(kind, frame, contact)
 		var last: int = frame
-		var must_wait: bool = wanted == CancelRules.NOTHING
-		if must_wait:
+		if rules.answer(kind, frame, contact) == CancelRules.NOTHING:
 			while last < rules.total() and rules.answer(kind, last + 1, contact) == CancelRules.NOTHING:
 				last += 1
-			wanted = rules.answer(kind, last + 1, contact)
-		if not _can_measure(kind, wanted):
-			waiting += last - frame + 1
-		elif must_wait:
-			_hammer(rules, contact, kind, frame, last)
-		else:
-			_press_once(rules, contact, kind, frame, wanted)
+			if _can_measure(kind, rules.answer(kind, last + 1, contact)):
+				_hammer(rules, contact, kind, frame, last)
+			else:
+				waiting += last - frame + 1
 		frame = last + 1
 
 
@@ -112,21 +135,6 @@ func _can_measure(kind: CancelRules.Kind, wanted: StringName) -> bool:
 
 static func _slot_of(id: StringName) -> StringName:
 	return StringName(id.trim_prefix("gs_"))
-
-
-func _press_once(rules: CancelRules, contact: CancelRules.Contact, kind: CancelRules.Kind, frame: int,
-		wanted: StringName) -> void:
-	if not _begin(rules, contact) or not _run_to(rules, frame):
-		return
-	# At 120 Hz every other cell is pressed in the second half of its frame.
-	if ticks(1) > 1 and frame % 2 == 0:
-		_step(rules)
-	_press(kind)
-	_step(rules)
-	checked += 1
-	if _seen != [wanted]:
-		_report(rules, contact, kind, frame, "gave %s, expected %s" % [_seen, wanted])
-	_check_contact(rules, contact, frame)
 
 
 func _hammer(rules: CancelRules, contact: CancelRules.Contact, kind: CancelRules.Kind, first: int, last: int) -> void:
@@ -153,12 +161,13 @@ func _hammer(rules: CancelRules, contact: CancelRules.Contact, kind: CancelRules
 
 
 func _press(kind: CancelRules.Kind) -> void:
-	_bench.source.tap(PRESSES[kind][0], PRESSES[kind][1])
+	_bench.source.tap(CancelRules.PRESSES[kind][0], CancelRules.PRESSES[kind][1])
 
 
 func _step(rules: CancelRules) -> void:
 	_seen.clear()
 	_bench.step()
+	_bench.source.recording.clear()
 	if rules != null and rules.slot == CancelRules.PLUNGE and _landed_local < 0.0 and _bench.player.motor.grounded:
 		_landed_local = _own_time()
 
@@ -169,15 +178,22 @@ func _begin(rules: CancelRules, contact: CancelRules.Contact) -> bool:
 	_reset(height, contact)
 	if rules.is_air and rules.slot == CancelRules.PLUNGE:
 		_target.global_position.y = 0.0
-	_bench.player.set(&"weapon", _opener(rules.slot))
-	_bench.source.tap(InputActions.LIGHT)
-	_step(null)
-	_bench.player.set(&"weapon", weapon)
-	var wanted: Array[StringName] = [StringName("gs_" + rules.slot)]
+	var wanted: Array[StringName] = [&"gs_h"]
+	if rules.slot == CancelRules.HOLD:
+		_bench.source.hold(InputActions.HEAVY)
+		_step(null)
+	else:
+		wanted = [StringName("gs_" + rules.slot)]
+		_bench.player.set(&"weapon", _opener(rules.slot))
+		_bench.source.tap(InputActions.LIGHT)
+		_step(null)
+		_bench.player.set(&"weapon", weapon)
 	if _seen != wanted:
 		_note("%s does not start, only %s" % [rules.slot, _seen])
 		return false
 	_start_local = _bench.starts[-1].local
+	if rules.slot == CancelRules.CHARGED:
+		_start_local -= rules.first() - 1
 	return true
 
 
@@ -215,13 +231,15 @@ func _own_time() -> float:
 	return _bench.local_time(PLAYER)
 
 
-## Frame that the coming tick plays. Every finished fall of a plunge counts as its tabled Active.
+## Frame that the coming tick plays. For a plunge (I-22) Active lasts until landing; then its last hit group strikes,
+## for as many frames as its data say, and Recovery follows.
 func _next_frame(rules: CancelRules) -> int:
 	var played: float = _own_time() - _start_local
 	if rules.slot == CancelRules.PLUNGE and played >= rules.startup() - ActionRunner.EPSILON:
 		if _landed_local < 0.0:
 			return rules.startup() + 1
-		played = rules.last_active() + _own_time() - _landed_local
+		var strike: HitData = weapon.slot(rules.slot).hits[-1]
+		played = rules.last_active() - (strike.last_frame - strike.first_frame + 1) + _own_time() - _landed_local
 	return floori(played + ActionRunner.EPSILON) + 1
 
 
@@ -244,6 +262,8 @@ func _check_contact(rules: CancelRules, contact: CancelRules.Contact, frame: int
 	if frame <= rules.last_active():
 		return
 	var wanted: HitResult.Outcome = O.GUARDED if contact == CancelRules.Contact.GUARDED else O.HIT
+	if rules.slot == CancelRules.HOLD:
+		return
 	var is_right: bool = _bench.hits.is_empty() if contact == CancelRules.Contact.WHIFF else (
 		not _bench.hits.is_empty() and _bench.hits[0].outcome == wanted)
 	if not is_right:

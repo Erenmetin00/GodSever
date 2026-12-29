@@ -4,10 +4,14 @@ class_name CancelPlan extends RefCounted
 const RATES: Array[int] = [60, 120]
 
 
+static func slots(table: Dictionary[StringName, Dictionary]) -> Array[StringName]:
+	return table.keys() + ([CancelRules.HOLD] as Array[StringName])
+
+
 ## [slot, rate] of every part. The costly ones are dealt first, each to the part with the least work.
 static func parts(table: Dictionary[StringName, Dictionary], count: int) -> Array[Array]:
 	var cases: Array[Array] = []
-	for slot: StringName in table:
+	for slot: StringName in slots(table):
 		for rate: int in RATES:
 			var length: int = CancelRules.new(slot, table).total()
 			cases.append([length * length * rate * rate, slot, rate])
@@ -32,6 +36,6 @@ static func own_part(table: Dictionary[StringName, Dictionary]) -> Array:
 
 static func total_cells(table: Dictionary[StringName, Dictionary]) -> int:
 	var sum: int = 0
-	for slot: StringName in table:
-		sum += CancelLab.cells_of(CancelRules.new(slot, table)) * RATES.size()
+	for slot: StringName in slots(table):
+		sum += CancelRules.new(slot, table).cell_count() * RATES.size()
 	return sum

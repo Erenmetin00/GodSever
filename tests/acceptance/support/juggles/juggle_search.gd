@@ -19,6 +19,9 @@ var max_depth: int = 60
 var search_seed: int = 1
 ## 0 = no limit. A search that ran out of time says so.
 var budget_ms: int = 0
+## Known way to take the enemy down. Every step of it is one more start, because a shield or much poise would cost a
+## blind search most of its depth.
+var opening: String = ""
 ## Follow ground strings against a standing enemy instead of juggles.
 var on_the_ground: bool = false
 
@@ -56,6 +59,7 @@ func run() -> void:
 	_first = lab.save()
 	# [saved moment, key, frames]
 	var layer: Array[Array] = [[_first, START, 0.0]]
+	_play_opening(layer)
 	var is_complete: bool = true
 	while not layer.is_empty() and depth < max_depth:
 		var next: Array[Array] = []
@@ -78,6 +82,24 @@ func run() -> void:
 			next = _choose(next, random)
 		layer = next
 	is_closed = layer.is_empty()
+
+
+func _play_opening(layer: Array[Array]) -> void:
+	var before: String = START
+	for move: String in opening:
+		if not lab.play(move):
+			return
+		var line: String = _lines[before] + move
+		_note(line)
+		var saved: Array = lab.save()
+		var key: String = lab.key(saved)
+		_graph[before][move] = key
+		if _graph.has(key):
+			return
+		_graph[key] = {}
+		_lines[key] = line
+		layer.append([saved, key, _frames()])
+		before = key
 
 
 func summary() -> String:
@@ -127,7 +149,7 @@ func _note(line: String) -> void:
 func _goes_on(line: String) -> bool:
 	if on_the_ground:
 		return not lab.has_come_free and not lab.is_down() and (lab.is_bound() or line.length() < MAX_OPENING)
-	return not lab.has_stood_up and (lab.is_down() or line.length() < MAX_OPENING)
+	return not lab.has_stood_up and (lab.is_down() or line.length() < maxi(MAX_OPENING, opening.length()))
 
 
 ## Half of the places for the longest lines, half for a seeded choice of the rest.

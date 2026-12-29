@@ -1,12 +1,10 @@
 extends GutTest
-## Proves the juggle simulator: it finds the endless juggle of an enemy without juggle weight, comes to an end when the
-## rule holds, and going back to a saved moment changes nothing.
+## Proves the juggle simulator: it finds the endless juggle of an enemy without juggle weight, and going back to a saved
+## moment changes nothing. That it also comes to an end is shown by test_juggles.gd with the rule of the game.
 
 const Weightless := preload("res://tests/acceptance/support/juggles/weightless_enemy.gd")
-const Weighted := preload("res://tests/acceptance/support/juggles/weighted_enemy.gd")
 const PROOFS: Array[Array] = [
-	[&"rule_ends_juggles", false], [&"rule_ends_juggles", true], [&"endless_is_found", false],
-	[&"endless_is_found", true], [&"going_back_is_exact", false],
+	[&"endless_is_found", false], [&"endless_is_found", true], [&"going_back_is_exact", false],
 ]
 
 
@@ -38,17 +36,6 @@ func endless_is_found(has_wall: bool) -> void:
 	assert_almost_eq(fresh.down_frames, search.longest_frames, 0.001)
 	assert_eq(fresh.hits, search.longest_hits)
 	fresh.finish()
-
-
-func rule_ends_juggles(has_wall: bool) -> void:
-	var search := JuggleSearch.new(await lab(Weighted, has_wall))
-	search.width = 8
-	search.run()
-	gut.p(search.summary())
-	assert_eq(search.endless_line, "")
-	assert_true(search.is_closed, "every line that was followed ended")
-	assert_gte(search.longest_hits, 4, "it did juggle")
-	search.lab.finish()
 
 
 func going_back_is_exact(_has_wall: bool) -> void:

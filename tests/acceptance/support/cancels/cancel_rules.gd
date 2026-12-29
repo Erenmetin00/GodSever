@@ -16,6 +16,12 @@ const NOTHING := &""
 const AIR_SLOTS: Array[StringName] = [&"al1", &"al2", &"al3", &"ah"]
 const LAUNCHER := &"bh"
 const PLUNGE := &"ah"
+const CHARGED := &"hc"
+## Not in the table: Heavy held longer than its first 20 frames (I-20).
+const HOLD := &"hold"
+## I-20: the hold begins after frame 20, the release starts HC on frame 21, and at 60f it releases by itself.
+const HOLD_FROM: int = 21
+const HOLD_TO: int = 59
 const LOCK_BEFORE_ACTIVE: int = 4
 const LOCK_AFTER_ACTIVE: int = 8
 ## I-21, counted from the Cancel frame of L2.
@@ -26,6 +32,15 @@ const STRING: Dictionary[StringName, StringName] = {
 const GROUND_ATTACKS: Dictionary[Kind, StringName] = {
 	Kind.LIGHT: &"gs_l1", Kind.HEAVY: &"gs_h", Kind.HEAVY_TOWARD: &"gs_th", Kind.HEAVY_BACK: &"gs_bh", Kind.ART: &"gs_wa",
 }
+## [input, direction].
+const DIRECTIONS := BufferedInput.Direction
+const PRESSES: Dictionary[CancelRules.Kind, Array] = {
+	Kind.DASH: [InputActions.DASH, DIRECTIONS.NEUTRAL], Kind.GUARD: [InputActions.GUARD, DIRECTIONS.NEUTRAL],
+	Kind.JUMP: [InputActions.JUMP, DIRECTIONS.NEUTRAL], Kind.LIGHT: [InputActions.LIGHT, DIRECTIONS.NEUTRAL],
+	Kind.HEAVY: [InputActions.HEAVY, DIRECTIONS.NEUTRAL], Kind.HEAVY_TOWARD: [InputActions.HEAVY, DIRECTIONS.TOWARD],
+	Kind.HEAVY_BACK: [InputActions.HEAVY, DIRECTIONS.BACK], Kind.ART: [InputActions.WEAPON_ART, DIRECTIONS.NEUTRAL],
+	Kind.SEVER: [InputActions.SEVER, DIRECTIONS.NEUTRAL],
+}
 
 var slot: StringName
 var is_air: bool
@@ -35,10 +50,31 @@ var _row: Dictionary
 func _init(of_slot: StringName, table: Dictionary[StringName, Dictionary]) -> void:
 	slot = of_slot
 	is_air = slot in AIR_SLOTS
-	_row = table[slot]
+	_row = table[slot] if slot != HOLD else {}
+
+
+## Frame on which the action begins.
+func first() -> int:
+	return HOLD_FROM if slot in [CHARGED, HOLD] else 1
+
+
+## Follow-ups the documents speak about. For the hold these are only the three of I-20.
+func kinds() -> Array:
+	return [Kind.DASH, Kind.GUARD, Kind.JUMP] if slot == HOLD else Kind.values()
+
+
+func contacts() -> Array:
+	return [Contact.WHIFF] if slot == HOLD else Contact.values()
+
+
+## Frames after the first one, which the press that starts the action has for itself.
+func cell_count() -> int:
+	return (total() - first()) * kinds().size() * contacts().size()
 
 
 func total() -> int:
+	if slot == HOLD:
+		return HOLD_TO
 	return _row.startup + _row.active + _row.recovery
 
 
@@ -53,6 +89,8 @@ func last_active() -> int:
 ## What pressing `kind` for `frame` starts in that very frame, NOTHING if it has to wait. Frames count from 1; for the
 ## plunge the caller counts Recovery on from the tabled end of Active, however long the fall was.
 func answer(kind: Kind, frame: int, contact: Contact) -> StringName:
+	if slot == HOLD:
+		return {Kind.DASH: DASHED, Kind.GUARD: GUARDED, Kind.JUMP: JUMPED}[kind]
 	if frame > total():
 		return _after_the_end(kind)
 	if frame > startup() and frame <= last_active():

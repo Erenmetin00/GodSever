@@ -9,6 +9,8 @@ const CASES: Array[Array] = [
 	["levy", false, false], ["levy", true, false], ["lancer", false, false], ["shieldbearer", false, false],
 	["lancer", true, false], ["shieldbearer", true, false], ["levy", false, true],
 ]
+## A way through poise and guard value (Boss Bible 12), in the letters of JuggleLab.
+const OPENINGS: Dictionary[String, String] = {"levy": "B", "lancer": "BB", "shieldbearer": "1HB"}
 
 var _is_deep: bool = OS.get_environment(DEPTH_VARIABLE) == "deep"
 var _checked: int = 0
@@ -35,6 +37,7 @@ func test_combos(case: Array = use_parameters(TestParts.mine(CASES))) -> void:
 		return
 	var search := JuggleSearch.new(lab)
 	search.on_the_ground = case[2]
+	search.opening = "" if case[2] else OPENINGS[case[0]]
 	search.width = 400 if _is_deep else 6
 	search.run()
 	_checked += 1
@@ -44,6 +47,7 @@ func test_combos(case: Array = use_parameters(TestParts.mine(CASES))) -> void:
 		assert_gt(search.longest_hits, 0, "a string hits")
 	else:
 		assert_eq(search.endless_line, "", what + ": endless juggle, see JuggleLab for the letters")
+		assert_gt(search.longest_hits, 2, what + ": the search did juggle it")
 		assert_true(search.is_closed, what + ": every line that was followed ends with a standing enemy")
 	assert_eq(lab.finish(), [] as Array[String])
 
