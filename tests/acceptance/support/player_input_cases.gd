@@ -28,11 +28,11 @@ func after_each() -> void:
 		Input.parse_input_event(DeviceEvents.released(event))
 	_held.clear()
 	Input.flush_buffered_events()
-	Engine.physics_ticks_per_second = 60
+	await PlayerBench.set_tick_rate(get_tree(), 60)
 
 
 func test_player_reacts_within_1_tick(rate: int = use_parameters(TICK_RATES)) -> void:
-	Engine.physics_ticks_per_second = rate
+	await PlayerBench.set_tick_rate(get_tree(), rate)
 	var starters: Dictionary[String, InputEvent] = {
 		"W": DeviceEvents.key(KEY_W),
 		"left stick": DeviceEvents.axis(JOY_AXIS_LEFT_Y, -1.0),
@@ -49,7 +49,7 @@ func test_player_reacts_within_1_tick(rate: int = use_parameters(TICK_RATES)) ->
 
 
 func test_no_press_is_lost_at_random_phases(rate: int = use_parameters(TICK_RATES)) -> void:
-	Engine.physics_ticks_per_second = rate
+	await PlayerBench.set_tick_rate(get_tree(), rate)
 	var input: IntentSource = make_input()
 	if input == null:
 		return

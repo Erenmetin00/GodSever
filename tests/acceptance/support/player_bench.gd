@@ -42,6 +42,13 @@ func settle() -> bool:
 	return false
 
 
+## Changes the tick rate between two frames. A tick that is already running keeps the old
+## delta, so without the wait the next run would start with one tick of the wrong length.
+static func set_tick_rate(tree: SceneTree, rate: int) -> void:
+	Engine.physics_ticks_per_second = rate
+	await tree.process_frame
+
+
 ## Runs `tick_count` ticks. `script` receives the index of the tick about to run.
 func run(tick_count: int, script: Callable = Callable()) -> void:
 	_script = script

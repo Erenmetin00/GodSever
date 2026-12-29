@@ -37,7 +37,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	get_tree().paused = false
-	Engine.physics_ticks_per_second = 60
+	await PlayerBench.set_tick_rate(get_tree(), 60)
 
 
 func test_unused_stepper_changes_nothing() -> void:
@@ -49,7 +49,8 @@ func test_unused_stepper_changes_nothing() -> void:
 
 
 func test_each_step_is_exactly_one_tick(rate: int = use_parameters([60, 120])) -> void:
-	Engine.physics_ticks_per_second = rate
+	await PlayerBench.set_tick_rate(get_tree(), rate)
+	game_ticks = 0
 	stepper.toggle_pause()
 	await _engine_ticks(5)
 	assert_eq(game_ticks, 0, "halted")

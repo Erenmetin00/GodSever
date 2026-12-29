@@ -14,7 +14,7 @@ func make_player() -> CharacterBody3D:
 
 
 func after_each() -> void:
-	Engine.physics_ticks_per_second = 60
+	await PlayerBench.set_tick_rate(get_tree(), 60)
 
 
 func test_run_speed(rate: int = use_parameters(TICK_RATES)) -> void:
@@ -100,7 +100,7 @@ func test_one_air_dash_per_airtime(rate: int = use_parameters(TICK_RATES)) -> vo
 ## The last accepted press is searched for, because one tick more or less depends on
 ## how the leaving tick itself is counted. The length must match within that one tick.
 func test_coyote_time_is_6_frames(rate: int = use_parameters(TICK_RATES)) -> void:
-	Engine.physics_ticks_per_second = rate
+	await PlayerBench.set_tick_rate(get_tree(), rate)
 	var longest: int = 0
 	for delay: int in range(MotionMath.ticks(4.0), MotionMath.ticks(8.0) + 1):
 		var bench: PlayerBench = await make_bench(rate, Vector3(6.0, 1.0, 6.0))
@@ -177,7 +177,7 @@ func test_dash_without_direction_follows_facing(rate: int = use_parameters(TICK_
 
 
 func make_bench(rate: int, floor_size: Vector3 = Vector3(400.0, 1.0, 400.0)) -> PlayerBench:
-	Engine.physics_ticks_per_second = rate
+	await PlayerBench.set_tick_rate(get_tree(), rate)
 	var player: CharacterBody3D = make_player()
 	if player == null:
 		return null

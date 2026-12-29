@@ -65,6 +65,8 @@ func play(player: CharacterBody3D) -> String:
 
 
 func start(player: CharacterBody3D) -> PlayerBench:
+	# Every run begins at the same place between two frames.
+	await PlayerBench.set_tick_rate(get_tree(), 60)
 	var bench := PlayerBench.new()
 	add_child_autofree(bench)
 	bench.setup(player)
