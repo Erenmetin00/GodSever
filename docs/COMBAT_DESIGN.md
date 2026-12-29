@@ -1,6 +1,6 @@
 # GODSEVER — Combat Design
 
-Status: approved by the owner up to Phase 2 (movement, defence, core combat); later systems are hypotheses. **This file is canonical for** universal combat rules, player numbers, inputs, cancels, defence, stagger, style and Curse Release. Weapon data lives in [WEAPON_DESIGN_BIBLE.md](WEAPON_DESIGN_BIBLE.md), essence data in [DIVINITY_SYSTEM.md](DIVINITY_SYSTEM.md), boss data in [BOSS_DESIGN_BIBLE.md](BOSS_DESIGN_BIBLE.md).
+Status: approved by the owner up to Phase 2 (movement, defence, core combat); the additions of Phase 3 (charge, plunge, weapon art, Sever, juggle weight, soft targeting, Defiance) are built but not yet approved; later systems are hypotheses. **This file is canonical for** universal combat rules, player numbers, inputs, cancels, defence, stagger, style and Curse Release. Weapon data lives in [WEAPON_DESIGN_BIBLE.md](WEAPON_DESIGN_BIBLE.md), essence data in [DIVINITY_SYSTEM.md](DIVINITY_SYSTEM.md), boss data in [BOSS_DESIGN_BIBLE.md](BOSS_DESIGN_BIBLE.md).
 
 All numbers are *starting hypotheses*. None has been playtested. They exist so that Phase 2 can start with something coherent to tune.
 
@@ -105,11 +105,11 @@ Restrictions that keep this from collapsing into mashing:
 
 ## 6. Offence
 
-- **Strings:** light strings of 4 (5 for Twin Blades and Gauntlets). Pausing 14–30f after the second light changes the string to the weapon's *Pause* branch.
-- **Charge:** hold Heavy. Level 1 at 20f, level 2 at 45f. Level data are multipliers on the weapon's charged attack.
+- **Strings:** light strings of 4 (5 for Twin Blades and Gauntlets). Pausing 14–30f after the Cancel frame of the second light changes the string to the weapon's *Pause* branch. Earlier presses go on with the string, later ones start it again.
+- **Charge:** hold Heavy. Level 1 at 20f, level 2 at 45f. Level data are multipliers on the weapon's charged attack (×1.0 / ×1.6). The neutral heavy starts at once and turns into the hold if Heavy is still down after 20f; it releases by itself at 60f. The hold counts as the first 20f of the charged attack. One dash or jump carries the reached level along for up to 60f (*Carried Charge*); in the air the release waits for the ground. Directional heavies do not charge.
 - **Launcher:** Back + Heavy on every weapon. Launch height 3.2 m. Jump cancel to pursue.
-- **Aerial:** three-hit light string, plunge, air dash, essences. Each aerial light holds height for 10f.
-- **Juggle weight:** each hit on an airborne target adds weight (light 8, heavy 18, launcher 25). At 100 the target drops and cannot be relaunched until it lands. Prevents infinites; the target visibly glows darker as it fills.
+- **Aerial:** three-hit light string, plunge (Heavy in the air: holds height for its startup, then falls at 28 m/s; the last hit strikes around Kael on landing), air dash, essences. Each aerial light holds height for 10f.
+- **Juggle weight:** each hit on an airborne target adds weight (light 8, heavy 18, launcher 25). The launching hit counts. At 100 the target drops and cannot be held or launched until it *stands* again; touching the ground is not enough, otherwise launch and landing could repeat for ever. Hits that knock a lying enemy down again also add weight. Prevents infinites; the target visibly glows darker as it fills.
 - **Switch-in:** switch, then attack within 12f, performs the new weapon's switch-in attack.
 - **Riposte:** for 30f after a perfect dodge or perfect parry, the next attack halves its startup (rounded up) and gains +50% stagger. The clip starts later instead of playing faster.
 
@@ -135,6 +135,8 @@ damage = Power × WeaponLevel × ChargeMult × (1 + min(ΣBonus, 0.60)) × Targe
 | Perfect parry | 8f | 4% zoom | sharp |
 | Sever | 14f | framed shot | strong |
 
+A guarded hit has the hitstop of the hit. For the reward of a parry, the string finisher counts as heavy (6f) and the dash light as light (3f). (K-22)
+
 Hitstop is local to the two actors. Hitting several targets uses the largest value once, never the sum. Everything here scales from 0 to 100% in settings.
 
 ## 7. Defence
@@ -157,7 +159,7 @@ A dash is *perfect* if an attack would have connected on dash frames **2–7** (
 | Release | 16f recovery (0f after a successful parry) |
 
 - Perfect parry: no damage, +15 Ichor, 40 Resolve damage to bosses, Riposte.
-- Re-pressing within 20f of a failed parry shrinks the next window to 3–5, which stops mashing.
+- Re-pressing within 20f of a failed parry shrinks the next window to 3–5, which stops mashing. The 20f count from the frame on which the window closed unused; frames 6–8 then already guard.
 - There is no guard meter. Guard is limited by pass-through damage and by guard-breaking attacks.
 
 ### 7.4 Attack classes and the honest answer to each
@@ -178,7 +180,7 @@ Colour is always paired with a shape and a sound.
 3. No sequence exceeds **700** damage without a gap in which Kael can act.
 4. After 2 hits taken within 60f, Kael is immune for 30f.
 5. Every attack has at least one answer that needs no essence.
-6. At most **2** enemies hold an attack token at once on Guardian. Off-screen enemies cannot start melee attacks.
+6. At most **2** enemies hold an attack token at once on Guardian. Off-screen enemies cannot start melee attacks; "off-screen" means outside the horizontal view cone.
 7. No input inversion, no hidden health bars, no damage from geometry the camera cannot show.
 
 ### 7.6 Hit reactions
@@ -190,7 +192,7 @@ Flinch 14f, Stumble 24f, Knockdown 40f (tech roll from 12f). Damage never trigge
 - **Poise** (regular enemies): each hit subtracts stagger. At 0 the enemy flinches and Poise refills. Attacks may grant temporary armour that must be exceeded.
 - **Guard value** (shielded enemies): depletes with stagger ×1, ×2 from `GUARD_CRUSH` attacks. At 0 the guard breaks for 90f.
 - **Resolve** (bosses): a visible gauge of 800–1000 for major and 500–600 for secondary bosses. Emptying it makes the boss **Broken** for 300f. After 240f without taking Resolve damage it recovers 5% per second. It is locked for 600f after a Broken state ends, preventing chain breaks.
-- Regular enemies become Broken at 20% health or on guard break.
+- Regular enemies become Broken at 20% health or on guard break. At 20% health they fight on, during a guard break they do not. Dummies never become Broken.
 
 ### 8.1 Expected rhythm on a boss
 
@@ -200,7 +202,7 @@ Assumed first-clear uptime 45%. Weapon stagger about 20/s while attacking gives 
 
 Available on Broken targets within 3 m. Kael is invulnerable throughout.
 
-- Regular enemies: kill. +25 Ichor.
+- Regular enemies: kill. +25 Ichor. 75f, the victim dies on frame 45. On the ground only, within 60° to either side and 1.5 m of height, the locked target first; it follows the cancel rule of weapon arts.
 - Bosses: 5% of maximum health, +25 Ichor, ends the Broken state. **Choice:** Sever immediately for safety and Ichor, or spend the window on a combo for more damage and sever late.
 - Length 60–90f for regular enemies, up to 150f for bosses; skippable after 30f.
 - One animation per weapon for medium humanoids, plus one bespoke Sever per boss.
@@ -220,8 +222,10 @@ Ranks: **Bound → Restless → Defiant → Unchained → Heretic → Godsever**
 
 - Points per action: light 10, heavy 20, launcher 25, aerial 15, weapon art 30, essence 35, switch-in 30, perfect dodge 40, perfect parry 50, Sever 60, resonance 50.
 - **Freshness:** multiplier by occurrences among the last 8 actions: first 1.0, second 0.6, third 0.3, more 0.1.
-- Being hit: drop one rank to its threshold. Guarding: no gain, no loss.
-- Decay pauses while no enemy is attackable, so boss transitions do not punish.
+- An action counts once, when it first connects. A perfect dodge or parry counts once per enemy attack, not per negated hit (K-23).
+- A rank just reached does not decay for 120f. Points stop at 1500.
+- Being hit: drop one rank to its threshold. A hit absorbed by a weapon art changes nothing. Guarding: no gain, no loss.
+- Decay pauses while no enemy is attackable (within 25 m), so boss transitions do not punish.
 - Rank gives resources and mission grades, **never damage**. A damage bonus would make strong players' fights shorter and hide poor balance.
 
 ## 11. Curse Release
@@ -237,7 +241,7 @@ Ranks: **Bound → Restless → Defiant → Unchained → Heretic → Godsever**
 
 - Orbit camera, default 4.2 m, 70° vertical FOV (55–90). Pulls to 6.5 m for bosses.
 - Soft targeting: attacks turn Kael up to 60° toward the best target in 6 m, scored by input direction 50%, distance 30%, screen centrality 20%.
-- Hard lock: frames both actors, never rolls, allows 20% manual offset. Breaks beyond 25 m or after 90f occluded. On kill it moves to the best target (option to disable).
+- Hard lock: frames both actors, never rolls, allows 20% manual offset. Breaks beyond 25 m or after 90f occluded. On kill it moves to a target at most 60° from the view and 12 m away, turning for at least 20f, otherwise it ends (option to disable).
 - Aerial combat widens to keep the ground shadow visible.
 
 ## 13. Difficulty
