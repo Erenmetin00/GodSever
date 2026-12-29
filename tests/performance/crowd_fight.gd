@@ -1,11 +1,20 @@
 class_name CrowdFight extends Node3D
-## perf_crowd of the Performance Budget: 8 Levies against a scripted player, and the cost of every director tick.
+## perf_crowd of the Performance Budget: 8 enemies of all kinds against a scripted player, and the cost of every
+## director tick. With --fight=encounter a whole encounter plays again and again instead, and the ticks in which an
+## enemy arrives are measured on their own (K-26). --fight=levies is the crowd of Phase 2, for comparison.
 ##
 ## Uses the combat room with all its feedback if it exists, otherwise the plain arena of this scene. The report says
 ## which, so that a cheap run without effects is never taken for the real thing. Argument: --room=off.
 
 const PLAYER := "res://scenes/player/player.tscn"
 const LEVY := "res://scenes/enemies/levy.tscn"
+const LANCER := "res://scenes/enemies/lancer.tscn"
+const SHIELDBEARER := "res://scenes/enemies/shieldbearer.tscn"
+const FIGHTS: Dictionary[String, Array] = {
+	"crowd": [LEVY, LANCER, LEVY, SHIELDBEARER], "levies": [LEVY], "encounter": [LEVY, LANCER, SHIELDBEARER],
+}
+const ENCOUNTER := "res://src/world/encounter.gd"
+const ENCOUNTER_DATA := "res://data/encounters/encounter_lance_and_shield.tres"
 const WEAPON := "res://data/weapons/greatsword/weapon_greatsword.tres"
 const ROOM := "res://scenes/test/combat_room.tscn"
 const DEFENCE := "res://data/combat/defense_config.tres"
@@ -22,13 +31,18 @@ const TICK_LIMITS: Dictionary[int, float] = {60: TICK_LIMIT_MS, 120: TICK_LIMIT_
 ## A method, because exported builds cannot resolve `CombatDirector.new` as a value.
 var make_director: Callable = _new_director
 var make_player: Callable = _load_actor.bind(PLAYER)
-var make_enemy: Callable = _load_actor.bind(LEVY)
+## Gets the path of the scene.
+var make_enemy: Callable = _load_actor
+var fight: String = "crowd"
 var allows_room: bool = true
 
 var director: CombatDirector
 var player: CombatActor
 var problems: Array[String] = []
 
+var _encounter: Node3D
+var _arrivals: int = 0
+var _has_arrived: bool = false
 var _arena: Node = self
 var _room: Node
 var _tick_ms := PackedFloat64Array()
@@ -52,6 +66,9 @@ func _ready() -> void:
 	# Last of all scripts, so that the time since the start of the tick contains the others.
 	process_physics_priority = 1000
 	get_tree().physics_frame.connect(func() -> void: _tick_began = Time.get_ticks_usec())
+	fight = BenchArgs.from_command_line().text("fight", fight)
+	if fight not in FIGHTS:
+		problems.append("unknown fight %s, choose one of %s" % [fight, ", ".join(FIGHTS.keys())])
 	if allows_room and BenchArgs.from_command_line().is_on("room", true) and ResourceLoader.exists(ROOM):
 		_use_room()
 	if director == null:
@@ -76,11 +93,7 @@ func _physics_process(_delta: float) -> void:
 	if director == null or not problems.is_empty():
 		return
 	var spawn_began: int = Time.get_ticks_usec()
-	var has_spawned: bool = false
-	while not _respawns.is_empty() and _respawns[0] <= _tick:
-		_respawns.pop_front()
-		_spawn()
-		has_spawned = true
+	var has_spawned: bool = _bring_encounter() if _encounter != null else _bring_respawns()
 	if _is_measuring and has_spawned:
 		_spawn_ms.append((Time.get_ticks_usec() - spawn_began) / 1000.0)
 	var before: int = Time.get_ticks_usec()
@@ -92,8 +105,28 @@ func _physics_process(_delta: float) -> void:
 	_tick += 1
 
 
+func _bring_respawns() -> bool:
+	var has_spawned: bool = false
+	while not _respawns.is_empty() and _respawns[0] <= _tick:
+		_respawns.pop_front()
+		_spawn()
+		has_spawned = true
+	return has_spawned
+
+
+## The encounter's own tick, called from here so that it can be timed. True if someone arrived.
+func _bring_encounter() -> bool:
+	_has_arrived = false
+	if _encounter.call(&"remaining") == 0 and _tick % RESPAWN_TICKS == 0:
+		_encounter.call(&"reset")
+		_encounter.call(&"start")
+	_encounter.call(&"_physics_process", get_physics_process_delta_time())
+	return _has_arrived
+
+
 func begin_measuring() -> void:
 	_is_measuring = true
+	_arrivals = 0
 	_contacts = 0
 	_kills = 0
 
@@ -114,7 +147,11 @@ func bench_report() -> Dictionary:
 		scripts_tick_with_spawn_ms = BenchStats.summarize(_scripts_with_spawn_ms),
 		contacts = _contacts,
 		kills = _kills,
+		arrivals = _arrivals,
 		active = {
+			fight = fight,
+			enemy_kinds = _enemy_kinds(),
+			animation_trees = _animation_trees(),
 			arena = "combat_room" if _room != null else "plain",
 			enemies = 0 if director == null or player == null else director.context.opponents_of(player).size(),
 			feedback_scripts = _feedback_scripts(),
@@ -128,6 +165,10 @@ func bench_objections() -> Array[String]:
 	var result: Array[String] = problems.duplicate()
 	if _feedback_scripts().is_empty():
 		result.append("no feedback was active, so the cost of effects and sound is missing")
+	if _animation_trees() == 0:
+		result.append("no AnimationTree was active, so the cost of animated bodies is missing")
+	if fight == "encounter" and _arrivals == 0:
+		result.append("nobody arrived during the measurement, so K-26 was not measured")
 	if _contacts == 0:
 		result.append("nobody was hit, so this was no fight")
 	return result
@@ -187,19 +228,45 @@ func _start_fight() -> void:
 	# The fight must not end; the report is about cost, not about balance.
 	player.health.maximum = 1.0e9
 	player.health.refill()
+	if fight == "encounter":
+		_prepare_encounter()
+		return
 	for _i: int in ENEMIES:
 		_spawn()
 
 
+func _prepare_encounter() -> void:
+	if not ResourceLoader.exists(ENCOUNTER) or not ResourceLoader.exists(ENCOUNTER_DATA):
+		problems.append("no encounter in " + ENCOUNTER_DATA)
+		return
+	_encounter = (load(ENCOUNTER) as GDScript).new()
+	_encounter.set(&"data", load(ENCOUNTER_DATA))
+	_arena.add_child(_encounter)
+	_encounter.set_physics_process(false)
+	_encounter.connect(&"enemy_arrived", func(enemy: CombatActor) -> void:
+		_arrivals += 1
+		_has_arrived = true
+		# The pool uses its enemies again.
+		if not enemy.died.is_connected(_count_kill):
+			enemy.died.connect(_count_kill))
+	_encounter.call(&"prepare", director)
+
+
+func _count_kill() -> void:
+	_kills += 1
+
+
 ## Places take turns, so a run can be repeated.
 func _spawn() -> void:
-	var enemy: CombatActor = make_enemy.call()
+	var kinds: Array = FIGHTS[fight]
+	var enemy: CombatActor = make_enemy.call(kinds[_next_place % kinds.size()])
 	if enemy == null:
 		return
 	enemy.position = Vector3(0.0, 0.05, -RADIUS_M).rotated(Vector3.UP, TAU * _next_place / ENEMIES)
 	_next_place += 1
 	_arena.add_child(enemy)
 	director.add_actor(enemy)
+	_arrivals += 1
 	enemy.died.connect(func() -> void:
 		_kills += 1
 		_respawns.append(_tick + RESPAWN_TICKS)
@@ -220,6 +287,22 @@ func _load_actor(path: String) -> CombatActor:
 	if problem not in problems:
 		problems.append(problem)
 	return null
+
+
+## Scene -> how many are in the fight now.
+func _enemy_kinds() -> Dictionary[String, int]:
+	var result: Dictionary[String, int] = {}
+	if director == null or player == null:
+		return result
+	for enemy: CombatActor in director.context.opponents_of(player):
+		var kind: String = enemy.scene_file_path.get_file().get_basename()
+		result[kind] = result.get(kind, 0) + 1
+	return result
+
+
+func _animation_trees() -> int:
+	return get_tree().root.find_children("*", "AnimationTree", true, false).filter(
+		func(tree: Node) -> bool: return (tree as AnimationTree).active).size()
 
 
 func _feedback_scripts() -> Array[String]:
