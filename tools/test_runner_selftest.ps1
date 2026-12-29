@@ -27,6 +27,11 @@ function Get-Scenario([string]$Runs, [string]$Hash) {
     $good.Replace('assert_true(true)', "assert_true(true)`n`tprint(`"SCENARIO EVENTS runs=$Runs events=20 hash=`" + $Hash)")
 }
 
+function Get-Coverage([string]$Numbers) {
+    @{ 'test_a.gd' = $good + "`n`nfunc after_all() -> void:`n`tprint(`"COVERAGE planted $Numbers`")`n" }
+}
+$split = "$Folder#1/2,$Folder#2/2"
+
 $cases = @(
     @{ Name = 'passing test'; Expect = 0; Files = @{ 'test_a.gd' = $good } }
     @{ Name = 'failing test'; Expect = 1; Says = 'failed tests'
@@ -59,6 +64,10 @@ $cases = @(
         Files = @{ 'test_a.gd' = Get-Scenario '49' '"abc"' } }
     @{ Name = 'no report of runs'; Expect = 1; Says = 'reported no runs'; Suite = 'scenarios'; Extra = $scenario
         Files = @{ 'test_a.gd' = $good } }
+    @{ Name = 'all cases covered'; Expect = 0; Says = '20 of 20 cases'; Suite = $split; Files = Get-Coverage 'checked=10 waiting=0 of=20' }
+    @{ Name = 'cases missing'; Expect = 1; Says = '18 of 20 cases'; Suite = $split; Files = Get-Coverage 'checked=9 waiting=0 of=20' }
+    @{ Name = 'cases waiting'; Expect = 1; Says = '2 cases wait'; Suite = $split; Files = Get-Coverage 'checked=9 waiting=1 of=20' }
+    @{ Name = 'no coverage told'; Expect = 1; Says = 'reported no coverage'; Suite = $split; Files = @{ 'test_a.gd' = $good } }
 )
 
 $wrong = 0

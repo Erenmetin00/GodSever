@@ -10,6 +10,8 @@ var source: FightIntentSource
 var player: CombatActor
 ## Finished ticks. During a tick this is its 0-based index.
 var tick: int = 0
+## Whatever else belongs to a tick, such as an encounter.
+var before_tick: Callable
 ## Every contact: {tick, attacker, defender, action, outcome, damage, stagger, reaction, hitstop, ichor,
 ## attack_class, elapsed, local, defender_local}; local = own frames that passed before this tick.
 var hits: Array[Dictionary] = []
@@ -59,6 +61,12 @@ func add(actor: CombatActor, actor_name: StringName, at: Vector3, yaw: float = P
 	actor.rotation.y = yaw
 	add_child(actor)
 	director.add_actor(actor)
+	adopt(actor, actor_name)
+
+
+## For actors that somebody else has put into the arena.
+func adopt(actor: CombatActor, actor_name: StringName) -> void:
+	actor.name = actor_name
 	frames[actor_name] = PackedFloat64Array()
 	_local[actor_name] = 0.0
 	for node: Node in actor.find_children("*", "CollisionObject3D", true, false) + [actor]:
@@ -81,6 +89,8 @@ func make_durable(actor: CombatActor) -> void:
 
 func step(count: int = 1) -> void:
 	for _i: int in count:
+		if before_tick.is_valid():
+			before_tick.call()
 		director.tick()
 		for actor: CombatActor in director.context.actors:
 			var passed: float = actor.local_frames

@@ -17,12 +17,16 @@ func report(_same: int) -> void:
 
 
 func after_each() -> void:
-	ReferenceEnemy.uses_global_random = false
+	ReferenceEnemy.foreign_random = null
 
 
 func test_randomness_outside_the_arena_is_caught() -> void:
-	ReferenceEnemy.uses_global_random = true
-	assert_ne(await scenario.replay(), expected)
+	ReferenceEnemy.foreign_random = RandomNumberGenerator.new()
+	# Any seed but the 1 of the arena, which would give the very same numbers.
+	ReferenceEnemy.foreign_random.seed = 2
+	var first: PackedStringArray = await scenario.replay()
+	assert_ne(first, expected, "not the numbers of the arena")
+	assert_ne(await scenario.replay(), first, "and different ones in every fight")
 
 
 func test_changed_start_is_caught() -> void:

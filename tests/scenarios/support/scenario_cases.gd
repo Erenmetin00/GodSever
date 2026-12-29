@@ -16,6 +16,15 @@ func kit() -> CombatKit:
 	return CombatKit.game()
 
 
+func make_scenario() -> FightScenario:
+	return FightScenario.new(self, kit())
+
+
+## The runner compares the processes for every fight.
+func fight_name() -> String:
+	return "duel"
+
+
 func runs() -> int:
 	var parts: PackedStringArray = OS.get_environment(SHARD_VARIABLE).split("/")
 	return ceili(float(TOTAL_RUNS) / parts[1].to_int()) if parts.size() == 2 else TOTAL_RUNS
@@ -23,10 +32,10 @@ func runs() -> int:
 
 ## The recording is the same for all tests, so it is made only once.
 func before_all() -> void:
-	scenario = FightScenario.new(self, kit())
+	scenario = make_scenario()
 	for player_seed: int in range(1, SEEDS + 1):
 		expected = await scenario.record(player_seed)
-		if not scenario.kit.problems.is_empty() or FightScenario.is_lively(expected):
+		if not scenario.kit.problems.is_empty() or scenario.is_good(expected):
 			return
 	expected = []
 	scenario.kit.problems.append("no seed from 1 to %d gives a fight with enough contacts" % SEEDS)
@@ -61,7 +70,8 @@ func test_every_replay_gives_the_same_events() -> void:
 
 
 func report(same: int) -> void:
-	print("SCENARIO EVENTS runs=%d events=%d hash=%s" % [same, expected.size(), FightScenario.hash_of(expected)])
+	print("SCENARIO EVENTS runs=%d events=%d hash=%s fight=%s" % [
+		same, expected.size(), FightScenario.hash_of(expected), fight_name()])
 
 
 func test_engine_ticks_give_the_same_events() -> void:

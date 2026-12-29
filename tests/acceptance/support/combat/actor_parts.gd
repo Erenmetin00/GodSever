@@ -17,6 +17,8 @@ static func equip(actor: CombatActor, kit: CombatKit, health: float) -> void:
 		parts[part_name].name = part_name
 		actor.add_child(parts[part_name])
 	(parts["Hurtbox"] as Node).owner = actor
+	# As in the real scenes: only the world blocks, CombatDirector keeps bodies apart.
+	actor.collision_layer = 2
 	actor.collision_mask = 1
 
 

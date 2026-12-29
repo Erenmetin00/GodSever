@@ -18,6 +18,19 @@ static func greatsword() -> WeaponData:
 	return weapon
 
 
+## The weapon of the game, with stand-ins from the table for actions nobody has built yet. Proves tests before the
+## real actions exist; a result with stand-ins says nothing about the game.
+static func completed(real: WeaponData) -> WeaponData:
+	var weapon := WeaponData.new()
+	weapon.id = real.id
+	weapon.actions = real.actions.duplicate()
+	var table: Dictionary[StringName, Dictionary] = WeaponBible.greatsword()
+	for slot: StringName in table:
+		if weapon.slot(slot) == null:
+			weapon.actions[slot] = _action(slot, table[slot])
+	return weapon
+
+
 static func _action(slot: StringName, row: Dictionary) -> ActionData:
 	var action := ActionData.new()
 	action.id = StringName("gs_" + slot)

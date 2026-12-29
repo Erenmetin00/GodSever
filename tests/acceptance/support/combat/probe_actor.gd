@@ -20,6 +20,8 @@ static func create(kit: CombatKit) -> ProbeActor:
 
 
 ## One hit that reaches everyone within `radius_m`, active on exactly one frame. No geometry can shift its timing.
+## The capsule is a ball around the actor. Its "weapon" is as long as the ball, because HitScanner looks for neighbours
+## only as far as the weapon is long.
 static func blast(at_frame: int, attack: HitData.AttackClass = HitData.AttackClass.NORMAL,
 		reaction: HitData.Reaction = HitData.Reaction.NONE, power: float = 10.0, radius_m: float = 9.0) -> ActionData:
 	var hit := HitData.new()
@@ -32,9 +34,9 @@ static func blast(at_frame: int, attack: HitData.AttackClass = HitData.AttackCla
 	hit.hitstop_frames = 3
 	var path := HitPathData.new()
 	path.frames = [0.0, at_frame + 10.0]
-	path.grips = [Vector3(0.0, 1.0, 0.0), Vector3(0.0, 1.0, 0.0)]
+	path.grips = [Vector3(0.0, 1.0, radius_m), Vector3(0.0, 1.0, radius_m)]
 	path.directions = [Vector3.FORWARD, Vector3.FORWARD]
-	path.length_m = 1.0
+	path.length_m = radius_m * 2.0
 	path.radius_m = radius_m
 	var action := ActionData.new()
 	action.id = &"probe_blast"
