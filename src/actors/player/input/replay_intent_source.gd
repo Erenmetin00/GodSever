@@ -51,6 +51,9 @@ func sample() -> PlayerIntent:
 	var flags: int = int(tick[3])
 	intent.dash_held = flags & InputRecorder.FLAG_DASH_HELD != 0
 	intent.jump_held = flags & InputRecorder.FLAG_JUMP_HELD != 0
+	var lock: Array = tick[5]
+	if not lock.is_empty():
+		intent.lock_direction = Vector3(lock[0], lock[1], lock[2])
 	for operation: Array in tick[4]:
 		_apply(operation)
 	if is_finished():
@@ -82,11 +85,15 @@ static func _is_valid(data: Dictionary) -> bool:
 
 
 static func _is_valid_tick(tick: Variant) -> bool:
-	if not tick is Array or tick.size() != 5 or not tick[4] is Array:
+	if not tick is Array or tick.size() != 6 or not tick[4] is Array or not _is_valid_lock(tick[5]):
 		return false
 	if not (_is_number(tick[0]) and _is_number(tick[1]) and _is_hex_float(tick[2]) and _is_number(tick[3])):
 		return false
 	return tick[4].all(_is_valid_operation)
+
+
+static func _is_valid_lock(lock: Variant) -> bool:
+	return lock is Array and lock.size() in [0, 3] and lock.all(_is_number)
 
 
 static func _is_valid_operation(operation: Variant) -> bool:

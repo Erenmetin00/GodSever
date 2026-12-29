@@ -55,6 +55,7 @@ func _step(source: IntentSource, tick: int) -> String:
 	var parts: Array = [
 		var_to_bytes(intent.move).hex_encode(), InputRecorder.encode_float(intent.view_yaw),
 		intent.dash_held, intent.jump_held, source.buffer.held_actions(),
+		var_to_bytes(intent.lock_direction).hex_encode(),
 	]
 	for entry: BufferedInput in source.buffer.entries():
 		parts.append([entry.action, entry.direction, entry.held, InputRecorder.encode_float(entry.age_frames),
@@ -72,6 +73,8 @@ func _record(recorder: InputRecorder) -> Array[String]:
 	source.buffer.extra_window_frames = 2.0
 	source.view_yaw_provider = func() -> float: return random.randf_range(-PI, PI)
 	source.reference_direction_provider = func() -> Vector3: return Vector3.FORWARD
+	source.lock_direction_provider = func() -> Vector3:
+		return Vector3.ZERO if random.randf() < 0.3 else Vector3(random.randfn(), random.randfn(), random.randfn())
 	recorder.attach(source)
 	# _step() returns the state only, so the recorder gets the intent from a wrapper.
 	var wrapper := CapturingSource.new()
@@ -148,13 +151,21 @@ func test_after_the_end_nothing_is_held() -> void:
 
 
 func test_damaged_recordings_are_refused() -> void:
-	var good: Dictionary = {"version": 1, "ticks_per_second": 60, "extra_window_frames": 0, "ticks": []}
+	var good: Dictionary = {"version": InputRecorder.VERSION, "ticks_per_second": 60, "extra_window_frames": 0, "ticks": []}
 	var replay := ReplayIntentSource.new()
 	add_child_autofree(replay)
 	assert_true(replay.load_recording(good))
+	for lock: Array in [[], [1, 0, 0]] as Array[Array]:
+		var tick: Array = [0, 0, "0000000000000000", 0, [["p", "jump", 0]], lock]
+		assert_true(replay.load_recording(good.merged({"ticks": [tick]}, true)), "the base of the damaged ones is good")
 	for change: Dictionary in [
-		{"version": 2}, {"ticks": 3}, {"ticks": [[0, 0]]}, {"ticks": [[0, 0, "xyz", 0, []]]},
-		{"ticks": [[0, 0, "0000000000000000", 0, [["q", "jump"]]]]}, {"ticks_per_second": "fast"},
+		{"version": 1}, {"version": InputRecorder.VERSION + 1}, {"ticks": 3}, {"ticks": [[0, 0]]},
+		{"ticks": [[0, 0, "xyz", 0, [], []]]}, {"ticks_per_second": "fast"},
+		{"ticks": [[0, 0, "0000000000000000", 0, [["q", "jump"]], []]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, []]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0]]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], [1, 0, "x"]]]},
+		{"ticks": [[0, 0, "0000000000000000", 0, [], 0]]},
 	] as Array[Dictionary]:
 		assert_false(replay.load_recording(good.merged(change, true)), str(change))
 	assert_false(replay.load_recording({}))
@@ -164,7 +175,7 @@ func test_damaged_recordings_are_refused() -> void:
 func test_other_tick_rate_is_refused() -> void:
 	var replay := ReplayIntentSource.new()
 	add_child_autofree(replay)
-	assert_false(replay.load_recording({"version": 1, "ticks_per_second": 120, "extra_window_frames": 0, "ticks": []}))
+	assert_false(replay.load_recording({"version": InputRecorder.VERSION, "ticks_per_second": 120, "extra_window_frames": 0, "ticks": []}))
 
 
 class CapturingSource extends IntentSource:

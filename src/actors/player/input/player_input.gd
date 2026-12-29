@@ -27,6 +27,8 @@ const DIRECTION_CONE_COS: float = 0.5
 var view_yaw_provider: Callable
 ## Callable() -> Vector3: towards the locked target, or Kael's facing. Without it every press is NEUTRAL.
 var reference_direction_provider: Callable
+## Callable() -> Vector3: from Kael to the locked target, zero without a lock. Any length; height is ignored.
+var lock_direction_provider: Callable
 ## Switch off while the cursor is visible, so that moving it does not turn the camera.
 var mouse_look_enabled: bool = true
 
@@ -37,6 +39,7 @@ var _look_motion_px: Vector2 = Vector2.ZERO
 var _flick_motion_px: Vector2 = Vector2.ZERO
 var _stick_flick: StickFlick = StickFlick.new()
 var _mouse_flick: MouseFlick = MouseFlick.new()
+var _last_device: int = InputDeviceState.KEYBOARD_MOUSE
 
 
 func _ready() -> void:
@@ -56,6 +59,7 @@ func _notification(what: int) -> void:
 
 ## Sees releases even if the interface handles them afterwards.
 func _input(event: InputEvent) -> void:
+	_note_device(event)
 	_edges.append_array(_devices.feed(event, true))
 
 
@@ -82,6 +86,9 @@ func sample() -> PlayerIntent:
 	intent.move = _read_move()
 	if view_yaw_provider.is_valid():
 		intent.view_yaw = view_yaw_provider.call()
+	if lock_direction_provider.is_valid():
+		var towards: Vector3 = lock_direction_provider.call()
+		intent.lock_direction = Vector3(towards.x, 0.0, towards.z).normalized()
 	var direction: BufferedInput.Direction = _direction_of(intent.move_world())
 	for edge: PressResolver.ActionEdge in _resolver.process(_edges, frames):
 		if not edge.pressed:
@@ -98,6 +105,11 @@ func sample() -> PlayerIntent:
 	return intent
 
 
+## Device index of the gamepad in use, -1 while keyboard and mouse are. For rumble and button prompts.
+func active_gamepad() -> int:
+	return _last_device
+
+
 ## Look motion since the last call in radians: x = yaw to the right, y = pitch up. Polled by the camera every rendered frame.
 func consume_look(delta: float) -> Vector2:
 	var look: Vector2 = _look_motion_px * mouse_sensitivity
@@ -108,6 +120,19 @@ func consume_look(delta: float) -> Vector2:
 		look += stick.normalized() * speed * delta
 	# Screen and stick y point down.
 	return Vector2(look.x, look.y if invert_y else -look.y)
+
+
+## Only deliberate input counts: presses, and sticks or triggers pushed at least half way. Mouse motion is ignored,
+## because a bumped desk must not switch the rumble off.
+func _note_device(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) >= InputBindings.PRESS_THRESHOLD:
+			_last_device = event.device
+	elif event.is_pressed() and not event.is_echo():
+		if event is InputEventJoypadButton:
+			_last_device = event.device
+		elif event is InputEventKey or event is InputEventMouseButton:
+			_last_device = InputDeviceState.KEYBOARD_MOUSE
 
 
 func _add_mouse_motion(event: InputEventMouseMotion) -> void:
@@ -192,3 +217,5 @@ func _detect_flicks(frames: float) -> void:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if not connected:
 		_edges.append_array(_devices.release_device(device))
+		if device == _last_device:
+			_last_device = InputDeviceState.KEYBOARD_MOUSE
