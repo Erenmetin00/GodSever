@@ -4,22 +4,17 @@ class_name Motor extends Node
 ## `velocity` always holds the actor's own speed in its local time. move_and_slide() multiplies by the
 ## engine's tick delta, so it is given a temporary value that produces the wanted displacement.
 
-## Geometric tolerance for probes, not a tuning value.
-const PROBE_M := 0.02
-const ANGLE_TOLERANCE := 0.01
-## Contact normals of flat surfaces are exact to far less than this.
-const EDGE_ANGLE := 0.05
-const MAX_CONTACTS := 4
-
 var grounded: bool = false
 
 var _body: CharacterBody3D
 var _config: MovementConfig
+var _probe: GroundProbe
 
 
 func setup(body: CharacterBody3D, config: MovementConfig) -> void:
 	_body = body
 	_config = config
+	_probe = GroundProbe.new(body, config)
 
 
 ## Exact for constant gravity, also in the tick where the speed changes sign. Returns (displacement, new speed).
@@ -42,6 +37,10 @@ static func integrate_vertical(speed: float, seconds: float, config: MovementCon
 
 static func speed_for_height(height: float, gravity: float) -> float:
 	return sqrt(2.0 * gravity * height)
+
+
+static func horizontal_of(value: Vector3) -> Vector3:
+	return Vector3(value.x, 0.0, value.z)
 
 
 ## Turns the body towards a direction at the configured rate.
@@ -77,6 +76,56 @@ func glide(direction: Vector3, distance: float, speed: float) -> void:
 		_move_air(direction * distance)
 
 
+## Moves by a given horizontal displacement while the vertical speed stays as it is: knockback, separation, shoves.
+func slide_by(offset: Vector3) -> void:
+	offset.y = 0.0
+	if grounded:
+		_move_ground(offset)
+		return
+	var kept: Vector3 = _body.velocity
+	_slide(offset)
+	grounded = _body.is_on_floor() and kept.y <= 0.0
+	_body.velocity = horizontal_of(kept) if grounded else kept
+
+
+## Horizontal displacement as in slide_by(), plus `fall_frames` of gravity when in the air.
+func carry(offset: Vector3, fall_frames: float) -> void:
+	if grounded:
+		_move_ground(offset)
+		return
+	var vertical: Vector2 = integrate_vertical(
+			_body.velocity.y, CombatClock.frames_to_seconds(fall_frames), _config)
+	_body.velocity.y = vertical.y
+	_move_air(offset + Vector3.UP * vertical.x)
+
+
+## Lets momentum die at the rate that stops a run in `over_frames`. Returns the way still covered in this tick;
+## the caller decides how much of it is walked.
+func brake(over_frames: float, frames: float) -> Vector3:
+	return _accelerate(Vector3.ZERO, _config.run_speed / over_frames * frames, frames)
+
+
+## The part of `offset` that keeps firm ground `margin_m` ahead. Unchanged in the air.
+func stop_at_ledge(offset: Vector3, margin_m: float) -> Vector3:
+	return _probe.stay_on_ground(offset, margin_m) if grounded else offset
+
+
+## Upward speed whose apex is `height_m` higher.
+func launch(height_m: float) -> void:
+	jump(speed_for_height(height_m, _config.rise_gravity))
+
+
+## Stops rising or falling. Gravity starts again from rest.
+func hold_height() -> void:
+	_body.velocity.y = 0.0
+
+
+## Turns at once, for contacts where the pose must be right in the same tick.
+func turn_to(direction: Vector3) -> void:
+	if not horizontal_of(direction).is_zero_approx():
+		_body.rotation.y = atan2(-direction.x, -direction.z)
+
+
 ## Small horizontal correction that leaves velocity alone, used to keep bodies apart. Walls still stop it.
 func nudge(offset: Vector3) -> void:
 	if not offset.is_zero_approx():
@@ -97,7 +146,7 @@ func stop() -> void:
 
 
 func horizontal() -> Vector3:
-	return Vector3(_body.velocity.x, 0.0, _body.velocity.z)
+	return horizontal_of(_body.velocity)
 
 
 ## Looks for ground after spawning or teleporting. The engine's floor flag is stale then, so it is rebuilt first.
@@ -128,10 +177,10 @@ func _move_air(motion: Vector3) -> void:
 func _move_ground(motion: Vector3) -> void:
 	var wanted: Vector3 = horizontal()
 	# Fast motion must still reach the ground on the steepest allowed slope.
-	_body.floor_snap_length = maxf(_config.step_height_m, motion.length() * tan(_body.floor_max_angle)) + PROBE_M
+	_body.floor_snap_length = maxf(_config.step_height_m, motion.length() * tan(_body.floor_max_angle)) + GroundProbe.PROBE_M
 	var remaining: Vector3 = motion
 	for i: int in _body.max_slides:
-		var climbed: Vector3 = _try_step(remaining)
+		var climbed: Vector3 = _probe.try_step(remaining)
 		if climbed.is_zero_approx():
 			break
 		remaining -= climbed
@@ -149,109 +198,17 @@ func _slide(motion: Vector3) -> void:
 	_body.move_and_slide()
 
 
-## Capsules touch a ledge with their round end, which the engine reports as a wall. Up, forward, down instead;
-## the round end then rolls over the edge, which spreads the climb over several ticks.
-## Returns the horizontal part of `motion` that was used, zero if there is no step.
-func _try_step(motion: Vector3) -> Vector3:
-	var from: Transform3D = _body.global_transform
-	if motion.is_zero_approx() or not _meets_ledge(from, motion):
-		return Vector3.ZERO
-	var lifted: Transform3D = _swept(from, Vector3.UP * _config.step_height_m)
-	var forward: Transform3D = _swept(lifted, motion)
-	var travel: Vector3 = forward.origin - lifted.origin
-	travel.y = 0.0
-	if travel.dot(motion) <= 0.0 or travel.length() < _body.safe_margin:
-		return Vector3.ZERO
-	var hit := KinematicCollision3D.new()
-	var drop: Vector3 = Vector3.DOWN * (lifted.origin.y - from.origin.y + PROBE_M)
-	if not _body.test_move(forward, drop, hit, _body.safe_margin, false, MAX_CONTACTS):
-		return Vector3.ZERO
-	if not _is_walkable_surface(_surface_behind(hit, _highest_contact(hit), from.origin.y)):
-		return Vector3.ZERO
-	forward.origin += hit.get_travel()
-	_body.global_transform = forward
-	return travel
-
-
-func _swept(from: Transform3D, motion: Vector3) -> Transform3D:
-	var hit := KinematicCollision3D.new()
-	var blocked: bool = _body.test_move(from, motion, hit)
-	return from.translated(hit.get_travel() if blocked else motion)
-
-
-## A horizontal test on a slope only finds the slope, so the way along the slope is tested as well.
-func _meets_ledge(from: Transform3D, motion: Vector3) -> bool:
-	var hit := KinematicCollision3D.new()
-	if not _body.test_move(from, motion, hit, _body.safe_margin, false, MAX_CONTACTS):
-		return false
-	if _has_ledge_contact(hit, from.origin.y):
-		return true
-	var along: Vector3 = motion.slide(hit.get_normal()).normalized() * motion.length()
-	return (_body.test_move(from, along, hit, _body.safe_margin, false, MAX_CONTACTS)
-			and _has_ledge_contact(hit, from.origin.y))
-
-
-## The round end meets edges at any angle. Where the surface behind the contact has another normal, it is an edge.
-func _has_ledge_contact(hit: KinematicCollision3D, feet_y: float) -> bool:
-	for i: int in hit.get_collision_count():
-		var normal: Vector3 = hit.get_normal(i)
-		if not _is_walkable(normal):
-			return true
-		var surface: Dictionary = _surface_behind(hit, i, feet_y)
-		if _is_walkable_surface(surface):
-			var surface_normal: Vector3 = surface["normal"]
-			if surface_normal.angle_to(normal) > EDGE_ANGLE:
-				return true
-	return false
-
-
-func _highest_contact(hit: KinematicCollision3D) -> int:
-	var top: int = 0
-	for i: int in hit.get_collision_count():
-		if hit.get_position(i).y > hit.get_position(top).y:
-			top = i
-	return top
-
-
-## Surface just behind a contact, seen from the highest step that may be climbed. Contact heights are too
-## imprecise to start the ray there. A ledge that is too high contains the start of the ray and is refused.
-func _surface_behind(hit: KinematicCollision3D, index: int, feet_y: float) -> Dictionary:
-	var normal: Vector3 = hit.get_normal(index)
-	var point: Vector3 = hit.get_position(index) - Vector3(normal.x, 0.0, normal.z).normalized() * PROBE_M
-	point.y = feet_y + _config.step_height_m + PROBE_M
-	return _ray_down(point, _config.step_height_m + PROBE_M * 2.0)
-
-
 ## Keeps contact while the round end rolls over the edge of a low step, going up or down.
 func _follow_ground() -> bool:
 	var feet: Vector3 = _body.global_position
-	var surface: Dictionary = _ray_down(feet + Vector3.UP * _config.step_height_m, _config.step_height_m * 2.0 + PROBE_M)
-	if not _is_walkable_surface(surface):
+	var surface: Dictionary = _probe.ray_down(
+			feet + Vector3.UP * _config.step_height_m, _config.step_height_m * 2.0 + GroundProbe.PROBE_M)
+	if not _probe.is_walkable_surface(surface):
 		return false
 	var point: Vector3 = surface["position"]
 	if point.y < feet.y:
 		_body.move_and_collide(Vector3.DOWN * (feet.y - point.y))
 	return true
-
-
-func _ray_down(from: Vector3, length: float) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(
-			from, from + Vector3.DOWN * length, _body.collision_mask, [_body.get_rid()])
-	# Without this a ray starting inside a high ledge would find geometry hidden below it.
-	query.hit_from_inside = true
-	return _body.get_world_3d().direct_space_state.intersect_ray(query)
-
-
-func _is_walkable_surface(surface: Dictionary) -> bool:
-	if surface.is_empty():
-		return false
-	var normal: Vector3 = surface["normal"]
-	# A zero normal means that the ray started inside a body.
-	return not normal.is_zero_approx() and _is_walkable(normal)
-
-
-func _is_walkable(normal: Vector3) -> bool:
-	return normal.angle_to(Vector3.UP) <= _body.floor_max_angle + ANGLE_TOLERANCE
 
 
 func _contact_normals() -> Array[Vector3]:
@@ -266,7 +223,7 @@ func _contact_normals() -> Array[Vector3]:
 func _without_wall_speed(value: Vector3) -> Vector3:
 	for normal: Vector3 in _contact_normals():
 		var side := Vector3(normal.x, 0.0, normal.z)
-		if not _is_walkable(normal) and not side.is_zero_approx() and value.dot(side) < 0.0:
+		if not _probe.is_walkable(normal) and not side.is_zero_approx() and value.dot(side) < 0.0:
 			value = value.slide(side.normalized())
 	return value
 
