@@ -15,6 +15,18 @@ $FullFolder = Join-Path $Root $Folder
 $Pwsh = (Get-Process -Id $PID).Path
 
 $good = "extends GutTest`n`n`nfunc test_good() -> void:`n`tassert_true(true)`n"
+$linter = @('-FrameDataScript', "$Folder/linter.gd")
+$scenario = @('-ScenarioFolder', $Folder, '-ScenarioProcesses', '2')
+
+function Get-Linter([string]$Result, [int]$Exit) {
+    $errors = if ($Result.Contains('errors=0')) { '' } else { "`tprint(`"FRAMEDATA ERROR planted`")`n" }
+    "extends SceneTree`n`n`nfunc _init() -> void:`n$errors`tprint(`"FRAMEDATA RESULT $Result`")`n`tquit($Exit)`n"
+}
+
+function Get-Scenario([string]$Runs, [string]$Hash) {
+    $good.Replace('assert_true(true)', "assert_true(true)`n`tprint(`"SCENARIO EVENTS runs=$Runs events=20 hash=`" + $Hash)")
+}
+
 $cases = @(
     @{ Name = 'passing test'; Expect = 0; Files = @{ 'test_a.gd' = $good } }
     @{ Name = 'failing test'; Expect = 1; Says = 'failed tests'
@@ -30,6 +42,23 @@ $cases = @(
     @{ Name = 'no tests'; Expect = 1; Says = 'no tests ran'; Files = @{} }
     @{ Name = 'endless loop'; Expect = 1; Says = 'stopped after'; Extra = @('-TimeoutSeconds', '8')
         Files = @{ 'test_a.gd' = $good.Replace('assert_true(true)', "while true:`n`t`tpass") } }
+    @{ Name = 'frame data fine'; Expect = 0; Suite = 'framedata'; Extra = $linter
+        Files = @{ 'linter.gd' = Get-Linter 'actions=10 errors=0 warnings=1' 0 } }
+    @{ Name = 'frame data error'; Expect = 1; Says = 'FRAMEDATA ERROR planted'; Suite = 'framedata'; Extra = $linter
+        Files = @{ 'linter.gd' = Get-Linter 'actions=10 errors=1 warnings=0' 1 } }
+    @{ Name = 'frame data exit 0'; Expect = 1; Says = 'errors=1'; Suite = 'framedata'; Extra = $linter
+        Files = @{ 'linter.gd' = Get-Linter 'actions=10 errors=1 warnings=0' 0 } }
+    @{ Name = 'frame data empty'; Expect = 1; Says = 'no action was checked'; Suite = 'framedata'; Extra = $linter
+        Files = @{ 'linter.gd' = Get-Linter 'actions=0 errors=0 warnings=0' 0 } }
+    @{ Name = 'no frame data linter'; Expect = 1; Says = 'missing script'; Suite = 'framedata'; Extra = $linter; Files = @{} }
+    @{ Name = 'same events'; Expect = 0; Says = '100 identical runs'; Suite = 'scenarios'; Extra = $scenario
+        Files = @{ 'test_a.gd' = Get-Scenario '50' '"abc"' } }
+    @{ Name = 'other events'; Expect = 1; Says = 'processes disagree'; Suite = 'scenarios'; Extra = $scenario
+        Files = @{ 'test_a.gd' = Get-Scenario '50' '"abc" + OS.get_environment("GODSEVER_SHARD").left(1)' } }
+    @{ Name = 'too few runs'; Expect = 1; Says = 'only 98 of 100'; Suite = 'scenarios'; Extra = $scenario
+        Files = @{ 'test_a.gd' = Get-Scenario '49' '"abc"' } }
+    @{ Name = 'no report of runs'; Expect = 1; Says = 'reported no runs'; Suite = 'scenarios'; Extra = $scenario
+        Files = @{ 'test_a.gd' = $good } }
 )
 
 $wrong = 0
@@ -41,7 +70,8 @@ try {
             Set-Content -LiteralPath (Join-Path $FullFolder $file) -Value $case.Files[$file] -NoNewline -Encoding utf8NoBOM
         }
         $extra = @(if ($case.ContainsKey('Extra')) { $case.Extra })
-        $output = (& $Pwsh -NoProfile -File $Runner -Godot $Godot -Suites $Folder -SkipImport @extra | Out-String)
+        $suite = if ($case.ContainsKey('Suite')) { $case.Suite } else { $Folder }
+        $output = (& $Pwsh -NoProfile -File $Runner -Godot $Godot -Suites $suite -SkipImport @extra | Out-String)
         $code = $LASTEXITCODE
         $correct = $code -eq $case.Expect -and (-not $case.ContainsKey('Says') -or $output.Contains($case.Says))
         if (-not $correct) { $wrong++ }
