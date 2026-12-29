@@ -5,10 +5,10 @@ class_name BondLine extends Control
 
 const LINE_Y: float = 5.0
 const BOND_TOP: float = 16.0
-const BOND_BOTTOM: float = 34.0
-const BOND_GAP: float = 18.0
+const BOND_BOTTOM: float = 42.0
+const BOND_GAP: float = 20.0
 ## How far the halves of a cut bond slip apart.
-const SLIP: Vector2 = Vector2(4.0, 3.0)
+const SLIP: Vector2 = Vector2(3.5, 1.5)
 
 @export var ink: Color
 ## Below everything, keeps the drawing readable in front of bright walls.
@@ -45,8 +45,9 @@ func _draw_bond(x: float, cut: float) -> void:
 		return
 	var middle: float = (BOND_TOP + BOND_BOTTOM) * 0.5
 	var slip: Vector2 = SLIP * cut
-	_stroke(top + Vector2(slip.x, -slip.y), Vector2(x + slip.x, middle - 1.0 - slip.y), 1.0)
-	_stroke(Vector2(x - slip.x, middle + 1.0 + slip.y), bottom + Vector2(-slip.x, slip.y), 1.0)
+	# The cut is slanted, so the inner ends reach a little past the middle.
+	_stroke(top + Vector2(slip.x, -slip.y), Vector2(x + slip.x, middle + 1.5 - slip.y), 1.0)
+	_stroke(Vector2(x - slip.x, middle - 1.5 + slip.y), bottom + Vector2(-slip.x, slip.y), 1.0)
 
 
 func _stroke(from: Vector2, to: Vector2, opacity: float) -> void:
