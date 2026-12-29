@@ -36,6 +36,12 @@ func test_impact_frame_of_hits_lasts_1_to_3_frames() -> void:
 			assert_between(style.core_frames, 1.0, 3.0, id)
 
 
+## The bow around Kael runs out exactly when the attacker is fast again.
+func test_the_perfect_dodge_shows_how_long_the_slow_lasts() -> void:
+	var defense: DefenseConfig = load("res://data/combat/defense_config.tres")
+	assert_eq(CONFIG.styles[&"perfect_dodge"].core_frames, defense.perfect_dodge_slow_frames)
+
+
 func test_effects_stay_below_the_brightness_of_telegraphs() -> void:
 	for id: String in PLAYER_SHADERS:
 		var shader: Shader = load("res://assets/vfx/%s.gdshader" % id)

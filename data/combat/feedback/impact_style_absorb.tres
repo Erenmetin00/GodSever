@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 core = 2
-core_size_m = Vector2(1.5, 1.5)
+core_size_m = Vector2(2.1, 2.1)
 core_frames = 3.0
-body_flash = 0.0
+body_flash = 0.35
 streaks = 0
 streak_length_m = 0.0
 streak_width_m = 0.0
