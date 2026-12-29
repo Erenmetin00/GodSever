@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyConfig" format=3]
+
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_attack_data.gd" id="1_attack"]
+[ext_resource type="Script" path="res://src/actors/enemies/enemy_config.gd" id="2_config"]
+[ext_resource type="Resource" path="res://data/enemies/lancer/attack_lancer_thrust.tres" id="3_lancer_thrust"]
+[ext_resource type="Resource" path="res://data/enemies/lancer/attack_lancer_lunge.tres" id="4_lancer_lunge"]
+
+[sub_resource type="Resource" id="Resource_lancer_thrust"]
+script = ExtResource("1_attack")
+action = ExtResource("3_lancer_thrust")
+telegraph_frames = 32
+max_range_m = 4.0
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_lancer_lunge"]
+script = ExtResource("1_attack")
+action = ExtResource("4_lancer_lunge")
+telegraph_frames = 40
+min_range_m = 2.6
+max_range_m = 6.0
+answers_retreat = true
+keep_gap_m = 1.2
+ledge_margin_m = 0.5
+
+[resource]
+script = ExtResource("2_config")
+max_health = 260.0
+max_poise = 20.0
+broken_health_share = 0.2
+get_up_frames = 20.0
+air_hold_frames = 10.0
+air_pop_m = 0.3
+slam_speed = 28.0
+knockback_sweep_share = 0.35
+death_slide_frames = 24.0
+aggro_range_m = 14.0
+lose_range_m = 20.0
+preferred_distance_m = 4.2
+distance_band_m = 0.6
+circle_speed = 1.6
+back_off_speed = 2.6
+attacks = Array[ExtResource("1_attack")]([SubResource("Resource_lancer_thrust"), SubResource("Resource_lancer_lunge")])
+pause_min_frames = 50.0
+pause_max_frames = 105.0
+pause_after_hit_frames = 20.0
+attack_angle_deg = 10.0
+retreat_mps = 2.0

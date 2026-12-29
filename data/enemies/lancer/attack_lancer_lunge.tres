@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ActionData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/hits/hit_data.gd" id="1_hit"]
+[ext_resource type="Resource" path="res://data/combat/feedback/feedback_player_hit.tres" id="2_feedback"]
+[ext_resource type="Script" path="res://src/combat/hits/hit_path_data.gd" id="3_path"]
+[ext_resource type="Script" path="res://src/combat/actions/action_data.gd" id="4_action"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("1_hit")
+first_frame = 41
+last_frame = 50
+power = 120.0
+stagger = 20.0
+reaction = 2
+hitstop_frames = 5
+knockback_m = 1.6
+feedback = ExtResource("2_feedback")
+
+[sub_resource type="Resource" id="Resource_path"]
+script = ExtResource("3_path")
+frames = PackedFloat32Array(0, 14, 34, 40, 42, 50, 64, 98)
+grips = PackedVector3Array(0.35, 1, -0.1, 0.4, 1.1, 0.35, 0.4, 1.1, 0.35, 0.2, 1.1, 0.25, 0.1, 1.1, 0.2, 0.1, 1.1, 0.1, 0.12, 1.05, 0.1, 0.35, 1, -0.1)
+directions = PackedVector3Array(0.0501255, 0.9523839, -0.3007528, 0.050637, 0.8608285, -0.5063697, 0.0302138, 0.7553441, -0.6546315, 0, 0.1203314, -0.9927338, 0, 0, -1, 0, 0, -1, 0, -0.0499376, -0.9987523, 0.0501255, 0.9523839, -0.3007528)
+length_m = 2.8
+radius_m = 0.1
+handle_m = 0.4
+
+[resource]
+script = ExtResource("4_action")
+id = &"lancer_lunge"
+startup_frames = 40
+active_frames = 10
+recovery_frames = 48
+commitment = 2
+animation = &"lancer_lunge"
+motion_keys = PackedVector2Array(0, 0, 14, 0, 50, 7.2)
+hits = Array[ExtResource("1_hit")]([SubResource("Resource_hit")])
+path = SubResource("Resource_path")

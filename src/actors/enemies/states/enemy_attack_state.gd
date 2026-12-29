@@ -27,7 +27,15 @@ func move(frames: float) -> void:
 	_track(runner.previous_elapsed, runner.elapsed)
 	var action: ActionData = runner.action
 	var step: float = action.motion_at(runner.elapsed) - action.motion_at(runner.previous_elapsed)
-	enemy.shift(-enemy.global_basis.z * minf(step, _room_ahead()), frames)
+	var offset: Vector3 = -enemy.global_basis.z * minf(step, _room_ahead())
+	if _attack.ledge_margin_m > 0.0:
+		offset = enemy.motor.stop_at_ledge(offset, _attack.ledge_margin_m)
+	enemy.shift(offset, frames)
+
+
+## Part of the telegraph in which a shield still covers the enemy.
+func keeps_shield_up() -> bool:
+	return enemy.runner.is_running() and enemy.runner.elapsed < _attack.shield_up_frames
 
 
 ## Only the part of the tick before the limit turns, so slows and tick rates change nothing.
@@ -50,4 +58,4 @@ func _room_ahead() -> float:
 	var reach: float = enemy.body_radius_m + enemy.target.body_radius_m
 	var ahead: float = offset.dot(-enemy.global_basis.z)
 	var beside: float = sqrt(maxf(offset.length_squared() - ahead * ahead, 0.0))
-	return INF if ahead <= 0.0 or beside > reach else maxf(ahead - reach, 0.0)
+	return INF if ahead <= 0.0 or beside > reach else maxf(ahead - reach - _attack.keep_gap_m, 0.0)
