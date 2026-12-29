@@ -1,5 +1,5 @@
 class_name ScriptedIntentSource extends IntentSource
-## Test double: set `move`, `dash_held`, `view_yaw`, `lock_direction` directly and call press(), release() or tap().
+## Test double: set `move`, `dash_held`, `view_yaw`, `lock_direction`, `aim_direction` directly and call press(), release() or tap().
 ## Presses reach the buffer in the next sample(), after aging, exactly like in PlayerInput.
 
 var move: Vector2 = Vector2.ZERO
@@ -7,6 +7,7 @@ var view_yaw: float = 0.0
 var dash_held: bool = false
 var jump_held: bool = false
 var lock_direction: Vector3 = Vector3.ZERO
+var aim_direction: Vector3 = Vector3.ZERO
 
 var _pending: Array[Callable] = []
 
@@ -39,4 +40,5 @@ func sample() -> PlayerIntent:
 	intent.dash_held = dash_held
 	intent.jump_held = jump_held
 	intent.lock_direction = lock_direction
+	intent.aim_direction = aim_direction
 	return intent
