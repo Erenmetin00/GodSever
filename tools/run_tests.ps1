@@ -33,6 +33,8 @@ Set-StrictMode -Version Latest
 $Root = Split-Path -Parent $PSScriptRoot
 $Reports = Join-Path $Root 'reports'
 $ScenarioRuns = 100
+# Suites whose folders run in processes of their own.
+$SplitSuites = 'acceptance', 'integration'
 # Folders of tests/acceptance whose cases are split over several processes. Each process prints a COVERAGE line,
 # and together they must have checked everything.
 $Shards = @{ cancels = 3; juggles = 4 }
@@ -103,14 +105,16 @@ function Get-TestFolder([string]$Suite) {
     if ($folder.Contains('/')) { $folder } else { "tests/$folder" }
 }
 
-# One job per process. Folders below tests/acceptance get their own, found by themselves so that none is forgotten.
+# One job per process. Folders below tests/acceptance and tests/integration get their own, found by themselves so that
+# none is forgotten.
 function Get-Jobs([string]$Suite) {
     if ($Suite -eq 'scenarios') { return @(1..$ScenarioProcesses | ForEach-Object { "scenarios#$_/$ScenarioProcesses" }) }
-    if ($Suite -ne 'acceptance') { return @(Split-Suite $Suite) }
-    $folder = Join-Path $Root 'tests/acceptance'
+    if ($Suite -notin $SplitSuites) { return @(Split-Suite $Suite) }
+    $folder = Join-Path $Root "tests/$Suite"
     $children = @(Get-ChildItem -LiteralPath $folder -Directory | Where-Object {
             Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'test_*.gd' })
-    @('acceptance') + @($children | ForEach-Object { Split-Suite "tests/acceptance/$($_.Name)" })
+    $own = @(Get-ChildItem -LiteralPath $folder -File -Filter 'test_*.gd')
+    @(if ($own -or -not $children) { $Suite }) + @($children | ForEach-Object { Split-Suite "tests/$Suite/$($_.Name)" })
 }
 
 function Split-Suite([string]$Suite) {
@@ -128,7 +132,7 @@ function Get-SuiteProblems([string]$Suite, $Result) {
     $folder = Join-Path $Root (Get-TestFolder $Suite)
     $files = @()
     if (Test-Path -LiteralPath $folder) {
-        $files = @(Get-ChildItem -LiteralPath $folder -Recurse:($Suite -ne 'acceptance') -File -Filter 'test_*.gd' | ForEach-Object {
+        $files = @(Get-ChildItem -LiteralPath $folder -Recurse:($Suite -notin $SplitSuites) -File -Filter 'test_*.gd' | ForEach-Object {
                 [System.IO.Path]::GetRelativePath($Root, $_.FullName).Replace('\', '/') })
     }
     $ran = @()
@@ -169,7 +173,7 @@ function Get-GodotArguments([string]$Suite) {
     if ($Suite -eq 'lint') { return @('-s', 'tools/lint_project.gd') }
     if ($Suite -eq 'framedata') { return @('-s', $FrameDataScript) }
     # Simulated time: one frame is always 1/60 s, so tests run as fast as the CPU allows.
-    $subfolders = if ($Suite -eq 'acceptance') { @() } else { @('-ginclude_subdirs') }
+    $subfolders = if ($Suite -in $SplitSuites) { @() } else { @('-ginclude_subdirs') }
     @('--fixed-fps', '60', '-s', 'addons/gut/gut_cmdln.gd', "-gdir=res://$(Get-TestFolder $Suite)", '-gexit',
         '-gdisable_colors', '-gconfig=', '-gpre_run_script=res://tools/gut_pre_run.gd', "-gjunit_xml_file=$(Get-JUnitPath $Suite)") + $subfolders
 }
@@ -208,18 +212,27 @@ function Complete-Suite([string]$Suite, $Run) {
 
 # Every process made the recording for itself, so equal hashes also prove that processes agree.
 function Test-Determinism {
-    $found = @($script:ScenarioTexts | ForEach-Object { [regex]::Match($_, 'SCENARIO EVENTS runs=(\d+) events=(\d+) hash=(\w+)') })
-    $good = @($found | Where-Object Success)
-    $runs = [int]($good | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
-    $hashes = @($good | ForEach-Object { $_.Groups[3].Value } | Sort-Object -Unique)
+    $processes = $script:ScenarioTexts.Count
+    $lines = @($script:ScenarioTexts | ForEach-Object {
+            [regex]::Matches($_, 'SCENARIO EVENTS runs=(\d+) events=(\d+) hash=(\w+)(?: fight=(\w+))?') })
+    $fights = @($lines | Group-Object { $_.Groups[4].Value })
+    if ($fights.Count -eq 0) { return Show-Determinism '' @() $processes }
+    $green = $true
+    foreach ($fight in $fights) { $green = (Show-Determinism $fight.Name $fight.Group $processes) -and $green }
+    $green
+}
+
+function Show-Determinism([string]$Fight, $Lines, [int]$Processes) {
+    $runs = [int]($Lines | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Sum).Sum
+    $hashes = @($Lines | ForEach-Object { $_.Groups[3].Value } | Sort-Object -Unique)
     $problems = @()
-    if ($good.Count -lt $found.Count) { $problems += "$($found.Count - $good.Count) of $($found.Count) processes reported no runs" }
+    if ($Lines.Count -lt $Processes) { $problems += "$($Processes - $Lines.Count) of $Processes processes reported no runs" }
     if ($runs -lt $ScenarioRuns) { $problems += "only $runs of $ScenarioRuns runs" }
     if ($hashes.Count -gt 1) { $problems += "processes disagree about the events: $($hashes -join ', ')" }
-    $events = if ($good.Count) { $good[0].Groups[2].Value } else { 0 }
+    $events = if ($Lines.Count) { $Lines[0].Groups[2].Value } else { 0 }
     $color = if ($problems.Count) { 'Red' } else { 'Green' }
     Write-Host ('{0,-4} {1,-23}           {2} identical runs in {3} processes, {4} events each' -f $(
-            if ($problems.Count) { 'FAIL' } else { 'PASS' }), 'determinism', $runs, $found.Count, $events) -ForegroundColor $color
+            if ($problems.Count) { 'FAIL' } else { 'PASS' }), "determinism $Fight".Trim(), $runs, $Processes, $events) -ForegroundColor $color
     foreach ($problem in $problems) { Write-Host "       $problem" }
     $problems.Count -eq 0
 }

@@ -30,7 +30,7 @@ static func parts(table: Dictionary[StringName, Dictionary], count: int) -> Arra
 
 ## Everything when started without the runner.
 static func own_part(table: Dictionary[StringName, Dictionary]) -> Array:
-	var shard: PackedStringArray = OS.get_environment(TestParts.SHARD_VARIABLE).split("/")
+	var shard: PackedStringArray = OS.get_environment(CaseParts.SHARD_VARIABLE).split("/")
 	return parts(table, shard[1].to_int())[shard[0].to_int() - 1] if shard.size() == 2 else parts(table, 1)[0]
 
 

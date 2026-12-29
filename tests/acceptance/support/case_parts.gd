@@ -1,4 +1,4 @@
-class_name TestParts extends RefCounted
+class_name CaseParts extends RefCounted
 ## Splits costly cases over the processes that run_tests.ps1 starts for one folder.
 
 ## Set by run_tests.ps1, "part/parts".

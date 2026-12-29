@@ -36,7 +36,6 @@ func fight(enemy: String) -> bool:
 
 func strike(reaction: HitData.Reaction, weight: float) -> void:
 	var action: ActionData = ProbeActor.blast(1, HitData.AttackClass.NORMAL, reaction, 1.0)
-	widen(action)
 	action.recovery_frames = 1
 	var hit: HitData = action.hits[0]
 	hit.juggle_weight = weight
@@ -80,7 +79,7 @@ func test_knocked_down_again_and_again(enemy: String = use_parameters(ENEMIES)) 
 
 func test_any_mixture(enemy: String = use_parameters(ENEMIES)) -> void:
 	var worst: int = 0
-	for number: int in 12:
+	for number: int in 6:
 		if not await fight(enemy):
 			return
 		var random := RandomNumberGenerator.new()

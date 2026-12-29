@@ -23,7 +23,7 @@ func after_all() -> void:
 	print("COVERAGE juggles checked=%d waiting=%d of=%d" % [_checked, _waiting, CASES.size()])
 
 
-func test_combos(case: Array = use_parameters(TestParts.mine(CASES))) -> void:
+func test_combos(case: Array = use_parameters(CaseParts.mine(CASES))) -> void:
 	var is_judged: bool = case[2] == GOALS.JUGGLE
 	var what: String = "%s%s, %s" % [case[0], " at a wall" if case[1] else "", GOALS.find_key(case[2]).to_lower()]
 	if is_judged and not ResourceLoader.exists(WEIGHT):

@@ -16,7 +16,7 @@ func lab(script: GDScript = null, has_wall: bool = false) -> JuggleLab:
 	return result
 
 
-func test_proof(case: Array = use_parameters(TestParts.mine(PROOFS))) -> void:
+func test_proof(case: Array = use_parameters(CaseParts.mine(PROOFS))) -> void:
 	await call(case[0], case[1])
 
 

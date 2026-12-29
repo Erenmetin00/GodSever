@@ -25,7 +25,6 @@ func fight() -> bool:
 ## One hit in two ticks from now. `weight` as in the data of the weapon.
 func strike(weight: float, reaction: HitData.Reaction, height: float = 0.0) -> void:
 	var action: ActionData = ProbeActor.blast(2, HitData.AttackClass.NORMAL, reaction, 1.0)
-	widen(action)
 	action.recovery_frames = 1
 	action.hits[0].juggle_weight = weight
 	action.hits[0].hitstop_frames = 0
