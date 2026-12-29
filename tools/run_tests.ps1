@@ -33,6 +33,10 @@ Set-StrictMode -Version Latest
 $Root = Split-Path -Parent $PSScriptRoot
 $Reports = Join-Path $Root 'reports'
 $ScenarioRuns = 100
+# Folders of tests/acceptance whose cases are split over several processes. Each process prints a COVERAGE line,
+# and together they must have checked everything.
+$Shards = @{ cancels = 4; juggles = 3 }
+if ($env:GODSEVER_JUGGLES -eq 'deep') { $Shards.juggles = 7 }
 
 function Assert-Godot {
     if ($Godot.Contains(' ')) {
@@ -94,17 +98,25 @@ function Get-CommonProblems($Result) {
 }
 
 function Get-TestFolder([string]$Suite) {
-    if ($Suite -match '^scenarios#') { $ScenarioFolder } elseif ($Suite.Contains('/')) { $Suite } else { "tests/$Suite" }
+    if ($Suite -match '^scenarios#') { return $ScenarioFolder }
+    $folder = $Suite -replace '#.*$', ''
+    if ($folder.Contains('/')) { $folder } else { "tests/$folder" }
 }
 
 # One job per process. Folders below tests/acceptance get their own, found by themselves so that none is forgotten.
 function Get-Jobs([string]$Suite) {
     if ($Suite -eq 'scenarios') { return @(1..$ScenarioProcesses | ForEach-Object { "scenarios#$_/$ScenarioProcesses" }) }
-    if ($Suite -ne 'acceptance') { return @($Suite) }
+    if ($Suite -ne 'acceptance') { return @(Split-Suite $Suite) }
     $folder = Join-Path $Root 'tests/acceptance'
     $children = @(Get-ChildItem -LiteralPath $folder -Directory | Where-Object {
             Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter 'test_*.gd' })
-    @('acceptance') + @($children | ForEach-Object { "tests/acceptance/$($_.Name)" })
+    @('acceptance') + @($children | ForEach-Object { Split-Suite "tests/acceptance/$($_.Name)" })
+}
+
+function Split-Suite([string]$Suite) {
+    $count = $Shards["$($Suite -replace '^tests/acceptance/', '')"]
+    if (-not $count) { return $Suite }
+    1..$count | ForEach-Object { "$Suite#$_/$count" }
 }
 
 # File and display name. "scenarios#2/4" is the second of four processes.
@@ -135,6 +147,14 @@ function Get-SuiteProblems([string]$Suite, $Result) {
     if ($failed.Count -gt 0) { "$($failed.Count) failed tests:"; $failed | ForEach-Object { "    $_" } }
     $pending = Get-Total $Result.Text 'Risky/Pending'
     if ($pending -gt 0 -and -not $AllowPending) { "$pending pending or assertion-free tests" }
+}
+
+# Reasons of pending tests. They are shown even where pending tests are allowed, so that nobody takes them for passed.
+function Show-Pending($Result, [int]$Limit = 4) {
+    # The JUnit file keeps only the first reason of a test with many cases.
+    $reasons = @([regex]::Matches($Result.Text, '(?m)^\s*\[Pending\]:\s*(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    $reasons | Select-Object -First $Limit | ForEach-Object { Write-Host "       PENDING $_" -ForegroundColor Yellow }
+    if ($reasons.Count -gt $Limit) { Write-Host "       PENDING and $($reasons.Count - $Limit) more, see $($Result.Log)" -ForegroundColor Yellow }
 }
 
 function Show-Result($Result, [string]$Details, [string[]]$Problems) {
@@ -180,7 +200,9 @@ function Complete-Suite([string]$Suite, $Run) {
         if ($ignored -gt 0) { $details += ', Jolt job warning ignored' }
     }
     Show-Result $result $details $problems
+    if ($Suite -notin 'lint', 'framedata') { Show-Pending $result }
     if ($Suite -match '^scenarios#') { $script:ScenarioTexts += $result.Text }
+    elseif ($Suite.Contains('#')) { $script:ShardTexts += [pscustomobject]@{ Folder = $Suite -replace '#.*$', ''; Text = $result.Text } }
     $problems.Count -eq 0
 }
 
@@ -202,6 +224,30 @@ function Test-Determinism {
     $problems.Count -eq 0
 }
 
+# The processes of one folder must together have checked every case, whatever GUT thinks of the tests.
+function Test-Coverage {
+    $green = $true
+    foreach ($group in @($script:ShardTexts | Group-Object Folder)) {
+        $found = @($group.Group | ForEach-Object { [regex]::Match($_.Text, 'COVERAGE (\w+) checked=(\d+) waiting=(\d+) of=(\d+)') })
+        $good = @($found | Where-Object Success)
+        $checked = [int]($good | ForEach-Object { [int]$_.Groups[2].Value } | Measure-Object -Sum).Sum
+        $waiting = [int]($good | ForEach-Object { [int]$_.Groups[3].Value } | Measure-Object -Sum).Sum
+        $wanted = @($good | ForEach-Object { [int]$_.Groups[4].Value } | Sort-Object -Unique)
+        $problems = @()
+        if ($good.Count -lt $found.Count) { $problems += "$($found.Count - $good.Count) of $($found.Count) processes reported no coverage" }
+        if ($wanted.Count -ne 1) { $problems += "processes disagree about the number of cases: $($wanted -join ', ')" }
+        elseif ($checked + $waiting -ne $wanted[0]) { $problems += "$($checked + $waiting) of $($wanted[0]) cases were handled" }
+        if ($waiting -gt 0 -and -not $AllowPending) { $problems += "$waiting cases wait for something that does not exist yet" }
+        $color = if ($problems.Count) { 'Red' } else { 'Green' }
+        Write-Host ('{0,-4} {1,-23}           {2} of {3} cases checked in {4} processes, {5} pending' -f $(
+                if ($problems.Count) { 'FAIL' } else { 'PASS' }), "coverage $(Split-Path -Leaf $group.Name)", $checked,
+            ($wanted -join '/'), $found.Count, $waiting) -ForegroundColor $color
+        foreach ($problem in $problems) { Write-Host "       $problem" }
+        $green = $green -and $problems.Count -eq 0
+    }
+    $green
+}
+
 function Invoke-Import {
     $result = Wait-Godot (Start-Godot 'import' @('--import'))
     $problems = @(Get-CommonProblems $result)
@@ -221,6 +267,7 @@ function Invoke-Suites {
     }
     foreach ($job in $jobs) { Remove-Item -LiteralPath (Get-JUnitPath $job) -Force -ErrorAction Ignore }
     $script:ScenarioTexts = @()
+    $script:ShardTexts = @()
     $runs = [ordered]@{}
     try {
         foreach ($job in $jobs) {
@@ -229,6 +276,7 @@ function Invoke-Suites {
         }
         foreach ($job in $jobs) { $green = (Complete-Suite $job $runs[$job]) -and $green }
         if ('scenarios' -in $Suites) { $green = (Test-Determinism) -and $green }
+        $green = (Test-Coverage) -and $green
     }
     finally {
         # Also reached with Ctrl+C. Only processes from this run are stopped.
