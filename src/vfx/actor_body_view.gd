@@ -28,6 +28,8 @@ var _shake_m: float = 0.0
 var _shake_age: float = 0.0
 var _shake_frames: float = 0.0
 var _flash: float = 0.0
+## A flash set in this tick is shown once at full strength.
+var _is_flash_new: bool = false
 
 
 func _ready() -> void:
@@ -52,6 +54,7 @@ func _physics_process(_delta: float) -> void:
 ## White flash on the body, 0..1. Called by FeedbackDirector, which knows the limits for flashes.
 func flash(strength: float) -> void:
 	_flash = clampf(strength, 0.0, 1.0)
+	_is_flash_new = _flash > 0.0
 	_show_flash()
 
 
@@ -75,10 +78,16 @@ func update_pose(real_frames: float, local_frames: float) -> void:
 	_shake_age += real_frames
 	_tilt_age += local_frames
 	_advance_attack(local_frames)
-	if _flash > 0.0:
+	_advance_flash(real_frames)
+	_body.transform = _offset() * _rest
+
+
+func _advance_flash(real_frames: float) -> void:
+	if _is_flash_new:
+		_is_flash_new = false
+	elif _flash > 0.0:
 		_flash = maxf(_flash - real_frames / config.flash_frames, 0.0)
 		_show_flash()
-	_body.transform = _offset() * _rest
 
 
 func _advance_attack(local_frames: float) -> void:

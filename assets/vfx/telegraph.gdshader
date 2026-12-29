@@ -36,7 +36,7 @@ float spikes(vec2 p) {
 	float angle = atan(p.x, p.y);
 	float tooth = abs(fract(angle / TAU * 8.0) - 0.5) * 2.0;
 	float long_tooth = abs(fract(angle / TAU * 4.0) - 0.5) * 2.0;
-	return length(p) - mix(0.30, mix(0.62, 0.92, step(0.5, long_tooth)), pow(tooth, 1.6));
+	return length(p) - mix(0.34, mix(0.74, 1.0, step(0.5, long_tooth)), pow(tooth, 2.1));
 }
 
 float distance_to(vec2 p) {

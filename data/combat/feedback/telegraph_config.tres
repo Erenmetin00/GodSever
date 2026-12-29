@@ -9,8 +9,8 @@ colors = Dictionary[int, Color]({
 2: Color(1, 0.16862746, 0.22745098, 1),
 3: Color(1, 1, 1, 1)
 })
-height_m = 2.45
-size_m = 0.8
+height_m = 2.6
+size_m = 1.15
 fade_in_frames = 3.0
 fade_out_frames = 4.0
 glint_size_m = 0.45

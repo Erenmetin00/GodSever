@@ -5,15 +5,15 @@
 [resource]
 script = ExtResource("1")
 core = 2
-core_size_m = Vector2(0.34, 0.34)
-core_frames = 2.0
+core_size_m = Vector2(1.0, 1.0)
+core_frames = 3.0
 body_flash = 0
-streaks = 5
-streak_length_m = 0.16
-streak_width_m = 0.03
-reach_m = 0.45
+streaks = 6
+streak_length_m = 0.28
+streak_width_m = 0.06
+reach_m = 0.8
 spread_deg = 50.0
 fall_m = 0.15
-streak_frames = 8.0
+streak_frames = 9.0
 dust_radius_m = 0.0
 dust_frames = 0.0

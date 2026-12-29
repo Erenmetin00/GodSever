@@ -1,11 +1,10 @@
 shader_type spatial;
 // Streaks flying out of an impact. See src/vfx/streak_mesh.gd for the meaning of the vertex data.
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix, skip_vertex_transform;
+// Drawn over everything for a few frames, because the player often hides the contact from the camera.
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, depth_test_disabled, blend_mix, skip_vertex_transform;
 
 // Art Direction 6: at most 60 % of the brightness of a telegraph, which is 1.0.
 uniform float brightness = 0.6;
-// Metres towards the camera, so that the body that was hit does not swallow the effect.
-uniform float pull = 0.45;
 
 instance uniform float age = 1.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
@@ -37,7 +36,7 @@ void vertex() {
 	vec3 side = normalize(cross(along, normalize(point)) + vec3(0.0001));
 	float width = streak.y * mix(0.7, 1.0, COLOR.a) * (1.0 - t) * smoothstep(0.0, 0.7, UV.x + 0.05);
 	point += side * (UV.y - 0.5) * width;
-	VERTEX = point * (1.0 - pull / max(length(point), 1.0));
+	VERTEX = point;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	fade = 1.0 - smoothstep(0.6, 1.0, t);
 }

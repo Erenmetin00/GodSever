@@ -111,6 +111,8 @@ func test_a_dead_body_stays_down_until_it_is_revived() -> void:
 func test_flash_is_short_and_leaves_no_overlay() -> void:
 	view.flash(1.0)
 	assert_not_null(body.material_overlay)
+	_tick(1)
+	assert_eq(body.get_instance_shader_parameter(&"flash"), 1.0, "one frame at full strength")
 	assert_null(weapon.material_overlay)
 	_tick(5)
 	assert_null(body.material_overlay)

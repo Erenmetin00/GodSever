@@ -5,6 +5,8 @@ class_name ImpactView extends Node3D
 var _style: ImpactStyle
 var _age: float = 0.0
 var _frames: float = 0.0
+## The frame in which it starts shows it at full brightness; time only passes from the next one on.
+var _is_new: bool = false
 
 @onready var _core: MeshInstance3D = $Core
 @onready var _streaks: MeshInstance3D = $Streaks
@@ -20,6 +22,7 @@ func _ready() -> void:
 func start(style: ImpactStyle, mesh: ArrayMesh, place: Transform3D, tint: Color, extra: Vector3) -> void:
 	_style = style
 	_age = 0.0
+	_is_new = true
 	var has_dust: bool = style.dust_radius_m > 0.0 and is_finite(extra.z)
 	_frames = maxf(style.core_frames, style.streak_frames if style.streaks > 0 else 0.0)
 	if has_dust:
@@ -42,6 +45,9 @@ func remaining() -> float:
 
 
 func _process(delta: float) -> void:
+	if _is_new:
+		_is_new = false
+		return
 	_age += delta * CombatClock.FRAMES_PER_SECOND
 	if _age >= _frames:
 		visible = false
@@ -66,6 +72,9 @@ func _start_streaks(mesh: ArrayMesh, tint: Color, extra: Vector3) -> void:
 
 
 func _show_age() -> void:
+	# Each part ends on its own; the longest one keeps the view alive.
+	_core.visible = _core.visible and _age < _style.core_frames
+	_streaks.visible = _streaks.visible and _age < _style.streak_frames
 	_core.set_instance_shader_parameter(&"age", _share(_style.core_frames))
 	_streaks.set_instance_shader_parameter(&"age", _share(_style.streak_frames))
 	_dust.set_instance_shader_parameter(&"age", _share(_style.dust_frames))

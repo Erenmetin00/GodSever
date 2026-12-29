@@ -230,3 +230,24 @@ func test_unbind_and_free_leave_no_connections() -> void:
 	assert_eq(director.context.hit_resolved.get_connections().size(), 0)
 	assert_eq(enemy.died.get_connections().size(), 0)
 	assert_eq(player.get_signal_connection_list(&"landed").size(), 0)
+
+
+func test_the_impact_frame_ends_with_its_own_time() -> void:
+	resolve(hit_event(O.HIT, "heavy"))
+	var view: ImpactView = impacts.get_children().filter(func(one: ImpactView) -> bool: return one.visible)[0]
+	var core: MeshInstance3D = view.get_node("Core")
+	var shown: int = 0
+	for frame: int in 40:
+		view._process(DELTA)
+		if view.visible and core.visible:
+			shown += 1
+	assert_eq(shown, roundi(CONFIG.styles[&"heavy"].core_frames))
+	assert_false(view.visible)
+
+
+func test_shaders_are_warmed_up_and_the_helper_leaves() -> void:
+	var warmup: ShaderWarmup = feedback.get_node("ShaderWarmup")
+	assert_eq(warmup.materials.size(), 6)
+	for frame: int in ShaderWarmup.FRAMES:
+		warmup._process(DELTA)
+	assert_true(warmup.is_queued_for_deletion())

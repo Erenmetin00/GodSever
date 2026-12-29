@@ -6,7 +6,8 @@ ceiling_db = -1.0
 
 [sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_g28q7"]
 resource_name = "Duck"
-threshold = -36.0
+threshold = -24.0
+ratio = 1.6
 attack_us = 2000.0
 release_ms = 180.0
 sidechain = &"Telegraph"

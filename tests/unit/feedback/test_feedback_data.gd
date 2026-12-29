@@ -32,7 +32,7 @@ func test_heavier_hits_have_fewer_and_longer_streaks() -> void:
 func test_impact_frame_of_hits_lasts_1_to_3_frames() -> void:
 	for id: StringName in CONFIG.styles:
 		var style: ImpactStyle = CONFIG.styles[id]
-		if style.core in [ImpactStyle.Core.SLASH, ImpactStyle.Core.CHIP]:
+		if style.core in [ImpactStyle.Core.SLASH, ImpactStyle.Core.SHIELD_EDGE]:
 			assert_between(style.core_frames, 1.0, 3.0, id)
 
 

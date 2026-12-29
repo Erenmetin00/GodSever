@@ -23,7 +23,7 @@ func play(style: ImpactStyle, at: Vector3, direction: Vector3, tint: Color, size
 	if style == null or _views.is_empty():
 		return
 	if style not in _meshes and style.streaks > 0:
-		_meshes[style] = StreakMesh.build(style)
+		_meshes[style] = StreakMesh.build(style, style.streaks)
 	var chosen: ImpactView = _views[0]
 	for view: ImpactView in _views:
 		if view.remaining() < chosen.remaining():
