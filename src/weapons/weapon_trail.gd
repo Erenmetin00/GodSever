@@ -32,11 +32,16 @@ func _ready() -> void:
 
 
 ## Call once per rendered frame. `action` is null when none runs, `body` is the actor's displayed transform.
-func follow(action: ActionData, frame: float, body: Transform3D, delta: float) -> void:
+## `is_waiting`: the frame stands still but the actor falls, so the blade still sweeps the air.
+func follow(action: ActionData, frame: float, body: Transform3D, delta: float, is_waiting: bool = false) -> void:
 	var continues: bool = action != null and action == _action and frame >= _frame
 	# In hitstop the ribbon stands still together with the blade.
-	_grow_older(frame - _frame if continues else delta * CombatClock.FRAMES_PER_SECOND)
-	if continues:
+	var is_moving: bool = continues and not is_waiting
+	_grow_older(frame - _frame if is_moving else delta * CombatClock.FRAMES_PER_SECOND)
+	if continues and is_waiting and frame > action.startup_frames and not _ages.is_empty():
+		_body = body
+		_append(frame, frame, body)
+	elif continues:
 		_append_sections(frame, body)
 	_action = action
 	_frame = frame
