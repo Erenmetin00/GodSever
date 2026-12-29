@@ -20,6 +20,8 @@ class_name DefenseConfig extends Resource
 @export var parry_resolve_damage_clash: float
 @export var parry_hitstop_frames: float
 @export var guard_damage_share: float
+## Loss of guard value from GUARD_CRUSH attacks (Combat Design 8).
+@export var guard_crush_mult: float
 @export var guard_release_frames: float
 @export var guard_break_frames: float
 @export_group("Riposte")

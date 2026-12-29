@@ -15,4 +15,8 @@ var guard_frame: int = 0
 var is_parry_narrowed: bool = false
 var armour: HitData.Reaction = HitData.Reaction.NONE
 var is_broken: bool = false
+## A raised shield between the actor and this attack. Unlike Kael's guard it has no parry window.
+var is_shielded: bool = false
+## The next hit is absorbed: only this share of its damage and no reaction. 1 = nothing is absorbed.
+var absorb_share: float = 1.0
 var resist: float = 0.0

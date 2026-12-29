@@ -5,6 +5,8 @@ class_name CombatContext extends RefCounted
 signal actor_added(actor: CombatActor)
 signal actor_removed(actor: CombatActor)
 signal hit_resolved(event: HitEvent)
+## A Sever was carried through.
+signal severed(attacker: CombatActor, victim: CombatActor)
 signal action_started(actor: CombatActor, action: ActionData)
 
 var actors: Array[CombatActor] = []
@@ -12,6 +14,7 @@ var actors: Array[CombatActor] = []
 var random := RandomNumberGenerator.new()
 ## 0..1, accessibility (Combat Design 6.2).
 var hitstop_scale: float = 1.0
+var tokens := AttackTokens.new()
 
 
 func opponents_of(actor: CombatActor) -> Array[CombatActor]:

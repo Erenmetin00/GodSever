@@ -16,6 +16,8 @@ static func resolve(request: HitRequest, defence: DefenceState, config: DefenseC
 			return _parry(attack_class, config)
 		if defence.guard_frame > window.y:
 			return _guard(request, defence, config)
+	if defence.is_shielded:
+		return _shielded(request, defence, config)
 	return _hit(request, defence, config)
 
 
@@ -86,12 +88,27 @@ static func _guard(request: HitRequest, defence: DefenceState, config: DefenseCo
 	return result
 
 
+## A shield loses value instead of breaking at once; its owner decides what happens at 0 (Combat Design 8).
+static func _shielded(request: HitRequest, defence: DefenceState, config: DefenseConfig) -> HitResult:
+	var result := HitResult.new()
+	result.outcome = HitResult.Outcome.GUARDED
+	result.damage = DamageFormula.damage(request, defence, config) * config.guard_damage_share
+	result.hitstop_frames = _hitstop(request, config)
+	var is_crushing: bool = request.hit.flags & HitData.FLAG_GUARD_CRUSH != 0
+	result.guard_damage = request.hit.stagger * request.stagger_mult * (config.guard_crush_mult if is_crushing else 1.0)
+	return result
+
+
 static func _hit(request: HitRequest, defence: DefenceState, config: DefenseConfig) -> HitResult:
 	var result := HitResult.new()
 	result.outcome = HitResult.Outcome.HIT
 	result.damage = DamageFormula.damage(request, defence, config)
 	result.stagger = request.hit.stagger * request.stagger_mult
 	result.hitstop_frames = _hitstop(request, config)
+	if defence.absorb_share < 1.0:
+		result.damage *= defence.absorb_share
+		result.was_absorbed = true
+		return result
 	# Armour stops the reaction, never the damage.
 	if request.hit.reaction > defence.armour:
 		result.reaction = request.hit.reaction

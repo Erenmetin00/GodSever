@@ -69,6 +69,32 @@ func collect_hits(events: Array[HitEvent]) -> void:
 		scanner.scan(self, runner.action, runner.previous_elapsed, runner.elapsed, _pose_before, global_transform, events)
 
 
+## What the resolver sees of this actor for one attack. Overridden where the direction matters (shields).
+func defence_against(_event: HitEvent) -> DefenceState:
+	var state: DefenceState = defense.snapshot()
+	state.is_broken = is_broken()
+	return state
+
+
+## Takes 25% more damage and may be severed (Combat Design 8 and 9).
+func is_broken() -> bool:
+	return false
+
+
+func can_be_severed() -> bool:
+	return is_broken() and not is_dead()
+
+
+## Someone severs this actor: it stands still and cannot be hurt until end_sever().
+func begin_sever(_by: CombatActor) -> void:
+	pass
+
+
+## `is_completed` false = the attacker was stopped, the victim goes on.
+func end_sever(_by: CombatActor, _is_completed: bool) -> void:
+	pass
+
+
 ## Multipliers of the attack side. Overridden where riposte, charge or weapon level exist.
 func fill_request(_request: HitRequest) -> void:
 	pass

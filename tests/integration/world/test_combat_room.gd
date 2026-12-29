@@ -128,3 +128,26 @@ func test_an_emptied_room_keeps_running() -> void:
 	room.restart()
 	await wait_physics_frames(5)
 	assert_false(room.player.is_dead())
+
+
+func _press_space() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_SPACE
+		event.keycode = KEY_SPACE
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+## O-12 with real key events in the room that is played: falling frames measured first, then pressed early and late.
+func test_space_shortly_before_landing_jumps_from_the_ground(before: int = use_parameters([4, 7, 14])) -> void:
+	watch_signals(room.player)
+	_press_space()
+	await wait_physics_frames(2)
+	assert_eq(room.player.current_state(), Player.STATE_AIRBORNE)
+	while room.player.motor.frames_until_landing(before) == INF:
+		await wait_physics_frames(1)
+	_press_space()
+	await wait_physics_frames(before + 3)
+	assert_signal_emit_count(room.player, "jumped", 2)
+	assert_signal_emitted_with_parameters(room.player, "jumped", [before > 8])

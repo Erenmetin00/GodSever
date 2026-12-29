@@ -21,6 +21,7 @@ parry_resolve_damage = 40.0
 parry_resolve_damage_clash = 80.0
 parry_hitstop_frames = 8.0
 guard_damage_share = 0.3
+guard_crush_mult = 2.0
 guard_release_frames = 16.0
 guard_break_frames = 40.0
 riposte_frames = 30.0

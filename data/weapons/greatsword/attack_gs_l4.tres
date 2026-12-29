@@ -13,6 +13,7 @@ power = 106.0
 stagger = 24.0
 reaction = 3
 hitstop_frames = 6
+juggle_weight = 18.0
 knockback_m = 1.6
 feedback = ExtResource("2_ffhgm")
 

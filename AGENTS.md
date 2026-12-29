@@ -4,7 +4,7 @@ For everyone who changes this project, human or AI.
 
 ## Current state
 
-**Phase 2 (core combat framework) is built and waits for the owner's approval** ([report](PHASE_2_REPORT.md)). Scope, ownership and interpretations: [docs/phases/PHASE_2_PLAN.md](docs/phases/PHASE_2_PLAN.md). Phase 1 was approved on 2026-12-29. Update this section at each phase change.
+**Phase 3 (advanced combat and animation) is in progress.** Scope, ownership, contracts and interpretations: [docs/phases/PHASE_3_PLAN.md](docs/phases/PHASE_3_PLAN.md). Phase 2 was approved on 2026-12-29 ([report](PHASE_2_REPORT.md)). Update this section at each phase change.
 
 ## Before you start
 

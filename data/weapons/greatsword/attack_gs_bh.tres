@@ -14,6 +14,7 @@ stagger = 14.0
 flags = 1
 reaction = 4
 hitstop_frames = 7
+juggle_weight = 25.0
 knockback_m = 0.3
 launch_height_m = 3.2
 feedback = ExtResource("2_apew1")

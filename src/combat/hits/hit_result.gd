@@ -9,6 +9,10 @@ var stagger: float = 0.0
 ## Allowed by the attack and the armour. Poise of regular enemies may still prevent it.
 var reaction: HitData.Reaction = HitData.Reaction.NONE
 var reaction_frames: float = 0.0
+## Loss of guard value of a shielded enemy.
+var guard_damage: float = 0.0
+## A stance such as GS-WA swallowed the hit.
+var was_absorbed: bool = false
 ## For attacker and defender.
 var hitstop_frames: float = 0.0
 var ichor: float = 0.0

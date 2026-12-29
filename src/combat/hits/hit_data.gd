@@ -27,4 +27,6 @@ const FLAG_SLAM: int = 8
 ## Distance the target is pushed away, metres.
 @export var knockback_m: float = 0.0
 @export var launch_height_m: float = 0.0
+## Added to an airborne target: light 8, heavy 18, launcher 25 (Combat Design 6).
+@export var juggle_weight: float = 8.0
 @export var feedback: ImpactFeedbackData

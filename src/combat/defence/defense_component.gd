@@ -25,6 +25,8 @@ var _since_immunity: float = INF
 ## Age of each recent hit, oldest first.
 var _hit_ages: Array[float] = []
 var _armour: HitData.Reaction = HitData.Reaction.NONE
+var _absorb_share: float = 1.0
+var _is_invulnerable: bool = false
 
 
 ## Without i-frames (third dash of a chain) the dodge does not exist for the resolver.
@@ -70,8 +72,20 @@ func set_armour(armour: HitData.Reaction) -> void:
 	_armour = armour
 
 
+## The next hit costs only `share` of its damage and causes no reaction. 1 ends the stance.
+func set_absorb(share: float) -> void:
+	_absorb_share = share
+
+
+## For Sever and similar; holds until it is switched off.
+func set_invulnerable(value: bool) -> void:
+	_is_invulnerable = value
+
+
 ## Updates parry memory, immunity and Riposte after a resolved hit.
 func note_result(result: HitResult) -> void:
+	if result.was_absorbed:
+		_absorb_share = 1.0
 	match result.outcome:
 		HitResult.Outcome.PERFECT_DODGE:
 			_since_riposte = 0.0
@@ -98,12 +112,13 @@ func consume_riposte() -> void:
 
 func snapshot() -> DefenceState:
 	var state := DefenceState.new()
-	state.is_immune = _since_immunity <= config.immunity_frames + EPSILON
+	state.is_immune = _is_invulnerable or _since_immunity <= config.immunity_frames + EPSILON
 	state.dodge = _dodge
 	state.dodge_frame = _frame_of(_dodge_elapsed) if _dodge != DefenceState.Dodge.NONE else 0
 	state.guard_frame = _frame_of(_guard_elapsed) if _is_guarding else 0
 	state.is_parry_narrowed = _is_guarding and _is_parry_narrowed
 	state.armour = _armour
+	state.absorb_share = _absorb_share
 	return state
 
 
@@ -119,6 +134,8 @@ func reset() -> void:
 	_since_immunity = INF
 	_hit_ages.clear()
 	_armour = HitData.Reaction.NONE
+	_absorb_share = 1.0
+	_is_invulnerable = false
 
 
 ## Frame that was played last, 1-based, as in ActionRunner.frame().

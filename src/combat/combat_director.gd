@@ -52,7 +52,7 @@ func tick() -> void:
 func _resolve(events: Array[HitEvent]) -> void:
 	for event: HitEvent in events:
 		event.attacker.fill_request(event.request)
-		event.result = HitResolver.resolve(event.request, event.defender.defense.snapshot(), defense_config)
+		event.result = HitResolver.resolve(event.request, event.defender.defence_against(event), defense_config)
 
 
 func _apply(event: HitEvent) -> void:

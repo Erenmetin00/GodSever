@@ -29,6 +29,8 @@ var view_yaw_provider: Callable
 var reference_direction_provider: Callable
 ## Callable() -> Vector3: from Kael to the locked target, zero without a lock. Any length; height is ignored.
 var lock_direction_provider: Callable
+## Callable(move_world: Vector3) -> Vector3: from Kael to the best soft target, zero without one.
+var aim_direction_provider: Callable
 ## Switch off while the cursor is visible, so that moving it does not turn the camera.
 var mouse_look_enabled: bool = true
 
@@ -89,6 +91,9 @@ func sample() -> PlayerIntent:
 	if lock_direction_provider.is_valid():
 		var towards: Vector3 = lock_direction_provider.call()
 		intent.lock_direction = Vector3(towards.x, 0.0, towards.z).normalized()
+	if aim_direction_provider.is_valid():
+		var aim: Vector3 = aim_direction_provider.call(intent.move_world())
+		intent.aim_direction = Vector3(aim.x, 0.0, aim.z).normalized()
 	var direction: BufferedInput.Direction = _direction_of(intent.move_world())
 	for edge: PressResolver.ActionEdge in _resolver.process(_edges, frames):
 		if not edge.pressed:

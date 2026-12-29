@@ -37,6 +37,24 @@ const FINISHER: int = -1
 @export var armour_first_frame: int = 0
 @export var armour_last_frame: int = 0
 
+@export_group("String")
+## A Light pressed this many frames after the Cancel frame continues with `pause_followup` instead (plan, I-21).
+@export var pause_followup: StringName
+@export var pause_first_frame: int = 0
+@export var pause_last_frame: int = 0
+@export_group("Charge")
+## x = frames Heavy was held, y = ChargeMult. Rising. Empty = not a charged attack.
+@export var charge_levels: PackedVector2Array
+## The hold is the first part of the startup, so the release skips this many frames (plan, I-20).
+@export var charge_skip_frames: int = 0
+@export_group("Special")
+## The Active phase lasts until the ground is reached; the last hit group strikes on landing (plan, I-22).
+@export var is_plunge: bool = false
+## One hit taken in these frames is absorbed: this share of its damage, no reaction.
+@export var absorb_first_frame: int = 0
+@export var absorb_last_frame: int = 0
+@export var absorb_damage_share: float = 1.0
+
 
 func total_frames() -> int:
 	return startup_frames + active_frames + recovery_frames
