@@ -1,6 +1,6 @@
 # Phase 3 report: player
 
-Branch `phase-03/player`, started from `721357b`. Tested with the sample weapon of the tests; the real data of the new actions were not merged yet.
+Branch `phase-03/player`, started from `721357b`, with `feature/phase-03` merged (real Greatsword data, camera, enemies). Rules are tested with the sample weapon of the tests; `test_real_greatsword.gd` plays HC, PL, TH, AH, WA and Sever with the real data against a real Levy at 60 and 120 Hz.
 
 ## What exists
 
@@ -24,7 +24,9 @@ SW has no input (I-25).
 - `ActionRunner`: `land()`, `has_landed()`, `is_waiting_for_ground()`.
 - **No action runs in `charge` and `sever`.** Visuals must take the pose from the state: HC at frame 20 for the hold, a Sever clip by `sever_frame()`.
 - `aim_direction_provider` gets a zero vector while the stick means Back.
-- Recordings are version 3. Version 2 loads, without a soft target. Version 1 was already refused before.
+- `Player.view_yaw()`: yaw of the picture (I-30), from `PlayerIntent.screen_yaw`, filled by `PlayerInput.screen_yaw_provider` (Callable() -> float, fallback camera yaw). Sources that do not set it mean `view_yaw`. The stick keeps `view_yaw`.
+- Sever asks `victim.is_severed_by(self)` right after `begin_sever` and in every tick; false ends the state.
+- Recordings are version 3 and contain soft target and screen yaw. Version 2 loads without both. Version 1 was already refused before.
 
 ## Decisions to confirm
 
@@ -40,11 +42,11 @@ New numbers are in `data/player/player_combat_config.tres` and provisional.
 ## Measured
 
 - Existing feel: a temporary test (not committed) played 40 s of random taps (Light, Heavy, Back + Heavy, dash, jump, guard) with the real Greatsword against a Levy, 3 runs at 60 Hz and 2 at 120 Hz. Position, speed, yaw, state, action, frame and health of every tick had the same SHA-256 before (`721357b`) and after the change. It did not cover Toward + Heavy, held Heavy or soft targets.
-- `pwsh tools/run_tests.ps1`: see the last section.
+- Tests: see the last section.
 
 ## Not tested or missing
 
-- Real data, clips and paths of PL, HC, TH, AH, WA. A real `Enemy` as Sever victim: its side belongs to the enemies branch; tests use `DummyActor`.
+- Clips. WA absorbing the hit of a real enemy (tested with resolver and hand-made hits). Sever of Shieldbearer and Lancer. The new input actions in the playable room.
 - Nobody has played it by hand. No performance measurement.
 - Weapons whose `h` has less than 20f startup (all others but the Greatsword) cannot charge this way; needs a decision in Phase 4.
 
@@ -52,9 +54,15 @@ New numbers are in `data/player/player_combat_config.tres` and provisional.
 
 Without a lock, Toward is relative to Kael's facing. While running, Heavy therefore gives TH as soon as the weapon has one, where Phase 2 gave H, and a charge can only begin with the stick in neutral or sideways. This follows the design, but the owner should try it.
 
-## Last full run
+## Last runs
 
-`pwsh tools/run_tests.ps1` on the final code, with other agents working on the same computer: lint 295 scripts without errors or warnings, frame data 16 actions clean, unit 239 of 239, integration 417 of 417, combat acceptance 86 of 86, 100 identical replays. **Not green**, because of two tests outside this branch. Both also misbehave on `721357b`:
+After the merge, `integration` was run folder by folder, because `tests/integration/hits` never ends (below).
 
-- `tests/acceptance/test_reference_camera.gd :: test_camera_stays_out_of_walls_at_20_points` failed in every run, also on `721357b` (1 of 1). Engine warning: an interpolated Camera3D is moved outside the physics process. It uses only the reference rig of the tests.
-- `tests/scenarios/test_reference_scenario.gd :: test_randomness_outside_the_arena_is_caught` fails by chance. Its global randomness gives the recorded fight again in 8 of 120 replays on `721357b` and 11 of 120 here (temporary test). It passed in the full run before. It should compare several replays.
+- Green: frame data (26 actions), unit 318, and the integration folders camera 93, encounters 10, feedback 71, style 28, ui 7, input 35, movement 63, pipeline 6, player_combat 132, weapons 12, world 23; acceptance 85 and 86. Lint: no error, one warning (`enemy.gd` has more than 300 lines).
+- **Red because of this branch, tests of other owners:**
+  - `tests/integration/hits/test_greatsword_reach.gd`: `_plunge()` moves `elapsed` by hand and never calls `runner.land()`, so its loop does not end. With `runner.land()` in place of `runner.elapsed = hold` after the landing, a copy passed 9 of 9.
+  - `tests/integration/enemies/test_against_kael.gd :: test_the_lunge_stops_at_a_ledge`: Kael now says where he looks, and the Lancer stands behind the view. With `source.view_yaw = PI` in `_duel()`, a copy passed.
+  - `tests/scenarios/test_fight_scenario.gd` (3 tests, so no determinism runs): none of the seeds 1 to 10 gives a lively fight. Green on `472c312`, a state of `feature/phase-03` without this branch (`38dca1a`, the last one, was not run). Cause: Heavy in the air is now a plunge, which changes the scripted fights. Without the plunge exactly one of the 10 seeds is lively, so the margin was thin before; the Levy hits only 1 to 3 times in 20 s. Of the seeds 1 to 60, 24, 38 and 54 are lively, and 25 of 25 replays of seed 24 were identical. The 100 runs of the acceptance are missing until the test searches more seeds.
+- **Unstable without this branch too:**
+  - `test_reference_camera.gd :: test_camera_stays_out_of_walls_at_20_points`: failed on `721357b` and in most runs here, passed in the last one. Engine warning about an interpolated Camera3D moved outside the physics process.
+  - `test_reference_scenario.gd :: test_randomness_outside_the_arena_is_caught`: fails by chance. Its randomness repeats the recording in 8 of 120 replays on `721357b`.
