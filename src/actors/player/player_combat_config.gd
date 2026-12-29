@@ -1,5 +1,5 @@
 class_name PlayerCombatConfig extends Resource
-## How Kael moves while he fights, scenes/player/player_combat_config.tres. Defence timing is in DefenseConfig,
+## How Kael moves while he fights, data/player/player_combat_config.tres. Defence timing is in DefenseConfig,
 ## attack timing in ActionData. The design documents name none of these numbers; all are provisional. Defaults are 0
 ## on purpose.
 

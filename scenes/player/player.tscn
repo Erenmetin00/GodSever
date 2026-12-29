@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://src/actors/motor.gd" id="3"]
 [ext_resource type="Resource" path="res://data/player/movement_config.tres" id="4"]
 
-[ext_resource type="Resource" path="res://scenes/player/player_combat_config.tres" id="5"]
+[ext_resource type="Resource" path="res://data/player/player_combat_config.tres" id="5"]
 [ext_resource type="Script" path="res://src/combat/actions/action_runner.gd" id="6"]
 [ext_resource type="Script" path="res://src/combat/hits/hit_scanner.gd" id="7"]
 [ext_resource type="Script" path="res://src/combat/defence/defense_component.gd" id="8"]

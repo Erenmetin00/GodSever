@@ -1,0 +1,89 @@
+class_name CombatRoom extends MovementRoom
+## Playable Phase 2 test room: the movement room with a weapon, two dummies, one Levy and hit feedback.
+
+const WEAPON: WeaponData = preload("res://data/weapons/greatsword/weapon_greatsword.tres")
+const DEFENSE_CONFIG: DefenseConfig = preload("res://data/combat/defense_config.tres")
+const HUD_SCENE: PackedScene = preload("res://scenes/ui/vitals_hud.tscn")
+## Real time, because the dead stand still in their own.
+const RESTART_FRAMES: float = 90.0
+const LEVY_RETURN_FRAMES: float = 150.0
+
+var director: CombatDirector
+var training_dummy: Enemy
+var sparring_dummy: Enemy
+var levy: Enemy
+
+var _player_dead_frames: float = 0.0
+var _levy_dead_frames: float = 0.0
+
+
+func _ready() -> void:
+	# The markers of the movement room would steal the lock from the enemies.
+	get_node("Targets").free()
+	super()
+	director = CombatDirector.new()
+	director.name = "CombatDirector"
+	director.defense_config = DEFENSE_CONFIG
+	add_child(director)
+	director.add_actor(player)
+	training_dummy = _add_enemy("training_dummy")
+	sparring_dummy = _add_enemy("sparring_dummy")
+	levy = _add_enemy("levy")
+	input.lock_direction_provider = _lock_direction
+	_add_view()
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	if player.is_dead():
+		_player_dead_frames += CombatClock.frames_per_tick()
+		if _player_dead_frames >= RESTART_FRAMES:
+			restart()
+	elif levy.is_dead():
+		_levy_dead_frames += CombatClock.frames_per_tick()
+		if _levy_dead_frames >= LEVY_RETURN_FRAMES:
+			_levy_dead_frames = 0.0
+			levy.respawn(_marker("levy"))
+
+
+## Everyone back to the start with full health.
+func restart() -> void:
+	_player_dead_frames = 0.0
+	_levy_dead_frames = 0.0
+	player.revive(_spawn())
+	training_dummy.respawn(_marker("training_dummy"))
+	sparring_dummy.respawn(_marker("sparring_dummy"))
+	levy.respawn(_marker("levy"))
+	camera_rig.set_view(player.global_rotation.y, deg_to_rad(START_PITCH_DEG))
+	camera_rig.snap()
+
+
+func _create_actors() -> void:
+	super()
+	player.weapon = WEAPON
+
+
+func _add_enemy(kind: String) -> Enemy:
+	var enemy: Enemy = (load("res://scenes/enemies/%s.tscn" % kind) as PackedScene).instantiate() as Enemy
+	enemy.transform = _marker(kind)
+	add_child(enemy)
+	director.add_actor(enemy)
+	return enemy
+
+
+func _add_view() -> void:
+	var visual: Node = player.get_node_or_null("Visual")
+	if visual != null:
+		visual.add_child(WEAPON.visual_scene.instantiate())
+	var hud: VitalsHud = HUD_SCENE.instantiate() as VitalsHud
+	add_child(hud)
+	hud.bind(player)
+
+
+func _marker(kind: String) -> Transform3D:
+	return (get_node("Enemies/" + kind) as Marker3D).transform
+
+
+func _lock_direction() -> Vector3:
+	var locked: TargetPoint = targeting.locked_target()
+	return locked.global_position - player.global_position if locked != null else Vector3.ZERO
