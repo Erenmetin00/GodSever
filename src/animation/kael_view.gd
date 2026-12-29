@@ -45,14 +45,7 @@ var _slot: StringName
 var _slot_is_action: bool = false
 var _slot_time := ClipTimer.new()
 var _shown_frame: float = 0.0
-## A clip with a fixed length and the states it may be seen in.
-var _timed: StringName
-var _timed_frames: float = 0.0
-var _timed_states: Array[StringName] = []
-var _must_restart: bool = false
-var _is_tech_roll: bool = false
-var _flinch_time := ClipTimer.new()
-var _flinch_strength: float = 0.0
+var _reactions: KaelReactions
 var _life := ClipTimer.new()
 var _shown_life: float = 0.0
 var _loco: StringName = KaelLocomotion.MOVE
@@ -89,6 +82,7 @@ func _ready() -> void:
 	if _player == null:
 		set_physics_process(false)
 		return
+	_reactions = KaelReactions.create(_player, clips, config)
 	# Children are ready first; the player makes his runner in his own _ready.
 	if _player.is_node_ready():
 		_connect_player()
@@ -97,11 +91,12 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	_expire_timed()
+	_reactions.expire(_slot_time.elapsed())
 	_choose_slot()
 	_choose_locomotion()
-	for timer: ClipTimer in [_life, _slot_time, _flinch_time]:
-		timer.advance(_player.local_frames)
+	_life.advance(_player.local_frames)
+	_slot_time.advance(_player.local_frames)
+	_reactions.advance(_player.local_frames)
 	# The kill belongs to one frame of the player's state, so the state leads. The timer only smooths it.
 	if _slot == KaelClips.SEVER:
 		_slot_time.follow(_player.sever_frame())
@@ -115,14 +110,18 @@ func _process(_delta: float) -> void:
 	model.global_transform = get_global_transform_interpolated() * _model_rest
 	if _slot != &"":
 		tree.set(SLOT_SEEK, CombatClock.frames_to_seconds(_slot_frame(fraction)))
-	var flinch: float = _flinch_time.shown(fraction)
-	_flinch_strength = 0.0 if flinch >= config.flinch_frames else _flinch_strength
-	tree.set(FLINCH_AMOUNT, _flinch_strength)
-	if _flinch_strength > 0.0:
-		tree.set(FLINCH_SEEK, CombatClock.frames_to_seconds(flinch))
+	_show_flinch(fraction)
 	_inertia.advance(shown_step)
 	tree.advance(CombatClock.frames_to_seconds(shown_step))
 	_cover_locomotion_change()
+
+
+func _show_flinch(fraction: float) -> void:
+	var amount: float = 0.0 if _reactions == null else _reactions.flinch_amount(fraction)
+	tree.set(FLINCH_AMOUNT, amount)
+	if amount > 0.0:
+		_flinch_node.animation = _reactions.flinch_clip
+		tree.set(FLINCH_SEEK, CombatClock.frames_to_seconds(_reactions.flinch_frame(fraction)))
 
 
 ## Called by the weapon that is carried, so that the hands follow it.
@@ -167,8 +166,8 @@ func skeleton() -> Skeleton3D:
 
 ## Neutral pose at once, nothing left over from before.
 func reset() -> void:
-	_timed = &""
-	_flinch_strength = 0.0
+	if _reactions != null:
+		_reactions.reset()
 	_speed = 0.0
 	_has_landed = false
 	_show(&"", false, 0.0)
@@ -184,13 +183,9 @@ func _find_player() -> Player:
 
 
 func _connect_player() -> void:
-	_player.runner.action_started.connect(func(_action: ActionData) -> void: _must_restart = true)
-	_player.dash_started.connect(_on_dash_started)
-	_player.tech_rolled.connect(func() -> void: _is_tech_roll = true)
-	_player.guard_started.connect(func() -> void: _must_restart = true)
+	_reactions.listen()
 	_player.jumped.connect(_on_jumped)
 	_player.landed.connect(func() -> void: _has_landed = true)
-	_player.hit_received.connect(_on_hit_received)
 	_player.revived.connect(reset)
 
 
@@ -209,14 +204,14 @@ func _slot_frame(fraction: float) -> float:
 func _choose_slot() -> void:
 	var action: ActionData = _player.runner.action
 	var is_action: bool = action != null and clips.has_animation(action.animation)
-	var wanted: StringName = _timed
+	var wanted: StringName = _reactions.clip
 	if is_action:
 		wanted = action.animation
 	elif wanted == &"":
 		wanted = KaelClips.HELD.get(_player.current_state(), &"")
-	if wanted != _slot or (_must_restart and wanted != &""):
+	if wanted != _slot or (_reactions.must_restart and wanted != &""):
 		_show(wanted, is_action, _blend_into(wanted, action if is_action else null))
-	_must_restart = false
+	_reactions.must_restart = false
 
 
 func _blend_into(clip: StringName, action: ActionData) -> float:
@@ -242,30 +237,6 @@ func _cut(blend_frames: float) -> void:
 	cuts += 1
 	cut_frames = blend_frames
 	_inertia.start(blend_frames)
-
-
-func _start_timed(clip: StringName, frames: float, states: Array[StringName]) -> void:
-	_timed = clip
-	_timed_frames = frames
-	_timed_states = states
-	_must_restart = true
-
-
-func _expire_timed() -> void:
-	if _timed == &"" or _must_restart:
-		return
-	var elapsed: float = _slot_time.elapsed()
-	var get_up: float = _frames_of(KaelClips.GET_UP)
-	if _player.current_state() not in _timed_states:
-		_timed = &""
-	elif _timed == KaelClips.KNOCKDOWN and elapsed >= _timed_frames - get_up:
-		_start_timed(KaelClips.GET_UP, get_up, _timed_states)
-	elif elapsed >= _timed_frames or (_timed == KaelClips.PARRY and _player.motor.horizontal().length() > config.still_speed):
-		_timed = &""
-
-
-func _frames_of(clip: StringName) -> float:
-	return clips.get_animation(clip).length * CombatClock.FRAMES_PER_SECOND
 
 
 func _choose_locomotion() -> void:
@@ -304,34 +275,7 @@ func _enter_locomotion(state: StringName) -> void:
 	_playback.start(state)
 
 
-func _on_dash_started(is_air_dash: bool) -> void:
-	var clip: StringName = KaelClips.AIR_DASH if is_air_dash else KaelClips.DASH
-	if _is_tech_roll:
-		clip = KaelClips.TECH_ROLL
-	_is_tech_roll = false
-	_start_timed(clip, _frames_of(clip), [Player.STATE_DASH])
-
-
 func _on_jumped(_is_air_jump: bool) -> void:
 	# Also a jump out of the air starts the clip again.
 	_enter_locomotion(KaelLocomotion.RISE)
 	_cut(config.clip_blend_frames)
-
-
-func _on_hit_received(event: HitEvent) -> void:
-	var result: HitResult = event.result
-	if not result.is_contact() or _player.is_dead():
-		return
-	if result.outcome == HitResult.Outcome.PERFECT_PARRY:
-		_start_timed(KaelClips.PARRY, _frames_of(KaelClips.PARRY), [Player.STATE_GUARD, Player.STATE_GROUNDED])
-		return
-	var from := Vector3.FORWARD
-	if is_instance_valid(event.attacker) and event.attacker.is_inside_tree():
-		from = _player.global_transform.affine_inverse() * event.attacker.global_position
-	var clip: StringName = KaelClips.reaction(result.reaction, from)
-	if clip != &"" and _player.current_reaction() == result.reaction:
-		_start_timed(clip, result.reaction_frames, [Player.STATE_REACTION])
-		return
-	_flinch_node.animation = KaelClips.flinch(from)
-	_flinch_time.restart()
-	_flinch_strength = 1.0 if result.reaction != HitData.Reaction.NONE else config.jolt_strength
