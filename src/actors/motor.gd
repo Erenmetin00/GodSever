@@ -77,6 +77,12 @@ func glide(direction: Vector3, distance: float, speed: float) -> void:
 		_move_air(direction * distance)
 
 
+## Small horizontal correction that leaves velocity alone, used to keep bodies apart. Walls still stop it.
+func nudge(offset: Vector3) -> void:
+	if not offset.is_zero_approx():
+		_body.move_and_collide(offset)
+
+
 func jump(speed: float) -> void:
 	_body.velocity.y = speed
 	grounded = false

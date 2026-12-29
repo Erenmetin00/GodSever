@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/actors/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://src/core/combat_clock.gd" id="2"]
-[ext_resource type="Script" path="res://src/actors/player/motor.gd" id="3"]
+[ext_resource type="Script" path="res://src/actors/motor.gd" id="3"]
 [ext_resource type="Resource" path="res://data/player/movement_config.tres" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]

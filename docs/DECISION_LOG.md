@@ -39,6 +39,10 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-31 | 2026-12-29 | Stay at 60 Hz for now | 120 Hz saves about 4 ms to the end of the frame on average (12.3 to 8.4 ms, V-Sync at 240 Hz), but halves the CPU time per tick. Final decision after combat exists | 120 Hz now |
 | D-32 | 2026-12-29 | The camera smooths the height of the feet by at most 0.3 m | Steps moved it 0.23 m in one tick | Raw height |
 | D-33 | 2026-12-29 | Release exports open a window for a moment | Headless exports contained no baked shaders | Headless export |
+| D-34 | 2026-12-29 | Phase 1 approved, Phase 2 started by the owner | Owner played the build; control, movement and camera were liked | |
+| D-35 | 2026-12-29 | Attack motion as frame/metre keys instead of `Curve3D` | `Curve3D` has no time axis | `Curve3D`, normalised `Curve` |
+| D-36 | 2026-12-29 | One weapon path per action | Hit, visual and trail cannot differ | Path per hit |
+| D-37 | 2026-12-29 | Known problems get their own register, `docs/KNOWN_ISSUES.md` | Owner asked to keep unmet criteria on record across phases | Only in phase reports |
 
 ## 2. Assumptions
 

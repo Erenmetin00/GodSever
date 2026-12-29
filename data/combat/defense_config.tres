@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="DefenseConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/combat/defence/defense_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ground_iframes = Vector2i(2, 9)
+air_iframes = Vector2i(2, 7)
+ground_perfect = Vector2i(2, 7)
+air_perfect = Vector2i(2, 6)
+perfect_dodge_ichor = 10.0
+perfect_dodge_slow = 0.3
+perfect_dodge_slow_frames = 24.0
+dash_chain_free = 2
+dash_chain_frames = 40.0
+parry_window = Vector2i(3, 8)
+parry_window_narrowed = Vector2i(3, 5)
+parry_retry_frames = 20.0
+parry_ichor = 15.0
+parry_resolve_damage = 40.0
+parry_resolve_damage_clash = 80.0
+parry_hitstop_frames = 8.0
+guard_damage_share = 0.3
+guard_release_frames = 16.0
+guard_break_frames = 40.0
+riposte_frames = 30.0
+riposte_stagger_mult = 1.5
+bonus_cap = 0.6
+broken_mult = 1.25
+later_hit_hitstop_frames = 1.0
+immunity_hits = 2
+immunity_window_frames = 60.0
+immunity_frames = 30.0
+flinch_frames = 14.0
+stumble_frames = 24.0
+knockdown_frames = 40.0
+tech_roll_frame = 12.0

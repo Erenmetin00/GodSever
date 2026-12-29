@@ -150,7 +150,7 @@ HitRequest ─► valid? ─► i-frames? ─► parry? ─► guard? ─► arm
 
 - AnimationTree: a small state machine for locomotion, OneShot layers for actions, additive layers for hit reactions. `ActionRunner` names the clip; transitions are set by the action, not by conditions in the tree.
 - Clips are played so that the authored frame data match. If a clip's length differs, the import check fails; the engine never stretches silently. Riposte skips the first half of the startup instead of speeding it up.
-- Movement in attacks comes from `motion_curve` in the action data. Details in Asset Pipeline §6.
+- Movement in attacks comes from `motion_keys` in the action data. Details in Asset Pipeline §6.
 - IK (engine modifiers such as `TwoBoneIK3D` and `LookAtModifier3D`) only for feet, gaze and hands, never for hit detection.
 
 ### 6.8 Camera
@@ -169,7 +169,8 @@ class_name ActionData extends Resource
 @export var cancel_frame: int = -1         # -1 = finisher
 @export_enum("FREE", "FIRM", "COMMIT") var commitment: int
 @export var animation: StringName
-@export var motion_curve: Curve3D          # local metres over the action
+@export var motion_keys: PackedVector2Array  # frame, metres forward (D-35)
+@export var path: HitPathData              # one path for hit, visual and trail (D-36)
 @export var turn_limit_deg: float = 60.0
 @export var hits: Array[HitData]
 @export var followups: Dictionary[StringName, StringName]   # slot -> action id
@@ -183,7 +184,6 @@ class_name HitData extends Resource
 @export var stagger: float
 @export var attack_class: AttackClass      # NORMAL, CRUSHING, UNPARRYABLE, CLASH
 @export var flags: int                     # LAUNCH, GUARD_CRUSH, PULL, DERIVED ...
-@export var path: HitPathData
 @export var hitstop_frames: int
 @export var feedback: ImpactFeedbackData
 

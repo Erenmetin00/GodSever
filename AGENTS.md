@@ -4,7 +4,7 @@ For everyone who changes this project, human or AI.
 
 ## Current state
 
-**Phase 1 (movement and camera) is built and waiting for the owner's approval.** Read [PHASE_1_REPORT.md](PHASE_1_REPORT.md). Do not start Phase 2 before that. Update this section at each phase change.
+**Phase 2 (core combat framework) is in progress.** Scope, ownership and interpretations: [docs/phases/PHASE_2_PLAN.md](docs/phases/PHASE_2_PLAN.md). Phase 1 was approved on 2026-12-29. Update this section at each phase change.
 
 ## Before you start
 
@@ -27,6 +27,7 @@ For everyone who changes this project, human or AI.
 | Asset creation | `docs/ASSET_PIPELINE.md` |
 | Limits | `docs/PERFORMANCE_BUDGET.md` |
 | Tests | `docs/QA_TEST_STRATEGY.md` |
+| Known problems, unverified features | `docs/KNOWN_ISSUES.md` |
 | Phases, acceptance | `docs/DEVELOPMENT_ROADMAP.md` |
 
 Once data exist as `.tres`, they are the truth for numbers; the tables in the documents are then the intended starting point. If documents contradict each other, report it; do not pick one silently.
