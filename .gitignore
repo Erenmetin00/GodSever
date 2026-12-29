@@ -1,0 +1,6 @@
+.godot/
+.worktrees/
+build/
+reports/
+*.tmp
+*.translation

@@ -1,0 +1,37 @@
+# GODSEVER
+
+A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
+
+> **Status: Phase 0 (pre-production), waiting for approval.** There is nothing to play yet. This folder contains documents only.
+
+## Start here
+
+1. [PHASE_0_REPORT.md](PHASE_0_REPORT.md) — summary, risks, and the decisions that are needed
+2. [docs/GAME_DESIGN_DOCUMENT.md](docs/GAME_DESIGN_DOCUMENT.md) — the game at a glance
+3. [docs/COMBAT_DESIGN.md](docs/COMBAT_DESIGN.md) — the core of the game
+4. [AGENTS.md](AGENTS.md) — rules for working on the project
+
+## Documents
+
+| Design | Production |
+|---|---|
+| [Game design](docs/GAME_DESIGN_DOCUMENT.md) | [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md) |
+| [Combat](docs/COMBAT_DESIGN.md) | [Roadmap](docs/DEVELOPMENT_ROADMAP.md) |
+| [Weapons](docs/WEAPON_DESIGN_BIBLE.md) | [Asset pipeline](docs/ASSET_PIPELINE.md) |
+| [Divinity system](docs/DIVINITY_SYSTEM.md) | [Performance budget](docs/PERFORMANCE_BUDGET.md) |
+| [Bosses](docs/BOSS_DESIGN_BIBLE.md) | [QA and tests](docs/QA_TEST_STRATEGY.md) |
+| [Narrative](docs/NARRATIVE_BIBLE.md) (spoilers) | [Risks](docs/RISK_REGISTER.md) |
+| [Art direction](docs/ART_DIRECTION.md) | [Decisions](docs/DECISION_LOG.md) |
+| | [Licences](docs/ASSET_LICENSE_REGISTER.md) |
+
+## Setup
+
+Phase 1 needs:
+
+- Godot 4.7.2 (standard build) in a path **without spaces**, for example `D:\Tools\Godot\4.7.2\`. The console executable does not start otherwise.
+- Export templates for exactly 4.7.2.
+- Git with Git LFS. Blender 5.3 only for work on assets.
+
+## Rights
+
+No licence has been granted for this project; all rights reserved by the project owner. Third-party material is listed in the [licence register](docs/ASSET_LICENSE_REGISTER.md); currently there is none.
