@@ -28,3 +28,11 @@ class_name CameraConfig extends Resource
 ## Vertical lag that hides steps; the limit keeps jumps tight.
 @export var height_smoothing_rate: float
 @export var height_smoothing_limit_m: float
+@export_group("Impulses from combat, provisional")
+## Spring of the kick in radians per second; higher = snappier.
+@export var kick_frequency: float
+## 0 = swings forever, 1 = no swing back.
+@export var kick_damping: float
+@export var kick_limit_deg: float
+@export var zoom_attack_frames: float
+@export var zoom_limit: float
