@@ -6,6 +6,22 @@ const SECONDS: int = 20
 const LEVY := &"levy"
 const START_DISTANCE: float = 4.0
 const VISUAL := "Visual"
+const BACK := BufferedInput.Direction.BACK
+const NEUTRAL := BufferedInput.Direction.NEUTRAL
+## Kael waits for the next attack of an enemy, at most this many frames.
+const ANSWER := &"answer"
+const PATIENCE: int = 220
+## What a person would try, one phrase after the other: [input, direction, frames until the next press]. The random part
+## is the order and the rhythm. Without an input Kael does nothing, which after ANSWER means that he takes the hit.
+const PHRASES: Array[Array] = [
+	[[InputActions.LIGHT, NEUTRAL, 20], [InputActions.LIGHT, NEUTRAL, 20], [InputActions.LIGHT, NEUTRAL, 22], [InputActions.LIGHT, NEUTRAL, 50]],
+	[[ANSWER, NEUTRAL, PATIENCE], [&"", NEUTRAL, 60]],
+	[[InputActions.HEAVY, BACK, 26], [InputActions.JUMP, NEUTRAL, 10], [InputActions.LIGHT, NEUTRAL, 16], [InputActions.LIGHT, NEUTRAL, 40]],
+	[[ANSWER, NEUTRAL, PATIENCE], [InputActions.GUARD, NEUTRAL, 60]],
+	[[InputActions.HEAVY, NEUTRAL, 45], [InputActions.DASH, NEUTRAL, 14], [InputActions.LIGHT, NEUTRAL, 35]],
+	[[InputActions.LIGHT, NEUTRAL, 20], [InputActions.LIGHT, NEUTRAL, 20], [InputActions.LIGHT, NEUTRAL, 22], [InputActions.LIGHT, NEUTRAL, 50]],
+	[[InputActions.JUMP, NEUTRAL, 14], [InputActions.HEAVY, NEUTRAL, 60]],
+]
 
 var kit: CombatKit
 var parent: Node
@@ -29,17 +45,16 @@ func record(player_seed: int) -> PackedStringArray:
 		return []
 	var random := RandomNumberGenerator.new()
 	random.seed = player_seed
-	bench.source.lock_target = bench.get_node(NodePath(LEVY)) as Node3D
+	var presses: Array[Array] = []
 	var next_press: int = 0
-	var guard_until: int = -1
+	var is_waiting: bool = false
 	for tick: int in tick_count():
-		if tick == guard_until:
-			bench.source.release(InputActions.GUARD)
-		if tick >= next_press:
-			next_press = tick + random.randi_range(6, 24)
-			if _press_something(bench.source, random):
-				guard_until = tick + random.randi_range(6, 20)
-				next_press = guard_until + 4
+		if tick >= next_press or (is_waiting and _is_attacked(bench)):
+			if presses.is_empty():
+				presses = _script_from(random.randi_range(0, PHRASES.size() - 1))
+			is_waiting = presses[0][0] == ANSWER
+			next_press = tick + _press(bench.source, presses.pop_front() as Array) + random.randi_range(-2, 6)
+		bench.source.lock_target = _target(bench)
 		# Toward the enemy, sometimes sideways.
 		var way: Vector3 = bench.source._lock_direction()
 		bench.source.move_world = way if next_press % 5 > 0 else way.rotated(Vector3.UP, PI / 2.0)
@@ -72,6 +87,7 @@ func replay_by_engine() -> PackedStringArray:
 	var counter: TickHook = TickHook.create(TickHook.AFTER_ACTORS, func() -> void: bench.tick += 1)
 	bench.add_child(counter)
 	bench.director.set_physics_process(true)
+	_hand_over(bench)
 	while bench.tick < tick_count():
 		await parent.get_tree().physics_frame
 	return _finish(bench)
@@ -83,6 +99,10 @@ static func remove_visuals(bench: CombatBench) -> int:
 	for visual: Node in visuals:
 		visual.free()
 	return visuals.size()
+
+
+func is_good(events: PackedStringArray) -> bool:
+	return is_lively(events)
 
 
 ## Fights in which little happens prove little: contacts in both directions and several outcomes.
@@ -108,23 +128,37 @@ static func difference(expected: PackedStringArray, actual: PackedStringArray) -
 	return "none"
 
 
-## Returns true if a guard was started that has to be released later.
-func _press_something(source: FightIntentSource, random: RandomNumberGenerator) -> bool:
-	var roll: float = random.randf()
-	if roll < 0.55:
-		source.tap(InputActions.LIGHT)
-	elif roll < 0.65:
-		source.tap(InputActions.HEAVY)
-	elif roll < 0.72:
-		source.tap(InputActions.HEAVY, BufferedInput.Direction.BACK)
-	elif roll < 0.82:
-		source.tap(InputActions.DASH)
-	elif roll < 0.88:
-		source.tap(InputActions.JUMP)
-	else:
+## All phrases once, beginning with the given one.
+static func _script_from(first: int) -> Array[Array]:
+	var result: Array[Array] = []
+	for i: int in PHRASES.size():
+		result.append_array(PHRASES[(first + i) % PHRASES.size()])
+	return result
+
+
+## Returns the frames until the next press.
+func _press(source: FightIntentSource, press: Array) -> int:
+	source.release(InputActions.GUARD)
+	if press[0] == InputActions.GUARD:
 		source.hold(InputActions.GUARD)
-		return true
-	return false
+	elif press[0] not in [&"", ANSWER]:
+		source.tap(press[0] as StringName, press[1] as BufferedInput.Direction)
+	return press[2]
+
+
+func _is_attacked(bench: CombatBench) -> bool:
+	return bench.director.context.opponents_of(bench.player).any(
+		func(enemy: CombatActor) -> bool: return enemy.runner.is_running())
+
+
+## Whom Kael looks at while the fight is recorded.
+func _target(bench: CombatBench) -> Node3D:
+	return bench.get_node(NodePath(LEVY)) as Node3D
+
+
+## Called when the engine takes over the ticks from the bench.
+func _hand_over(_bench: CombatBench) -> void:
+	pass
 
 
 func _arena() -> CombatBench:
