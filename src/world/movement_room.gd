@@ -19,7 +19,8 @@ func _ready() -> void:
 	_add_debug_overlay()
 	camera_rig.set_view(player.global_rotation.y, deg_to_rad(START_PITCH_DEG))
 	camera_rig.snap()
-	_capture_mouse(true)
+	# A benchmark must not take the mouse away from whoever sits at the machine.
+	_capture_mouse(not OS.has_feature("bench"))
 
 
 func _process(_delta: float) -> void:

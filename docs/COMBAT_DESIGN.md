@@ -38,7 +38,7 @@ All bindings are remappable. Triggers and chords have single-button alternatives
 | Essence slot 1 / 2 / 3 | LT + X / Y / B | Q / R / C |
 | Sever (execution) | LT + A | F |
 | Curse Release | L3 + R3 | G |
-| Lock on / switch target | R3 / flick RS | MMB or Tab / mouse flick |
+| Lock on / switch target | R3 (fires on release or after 6f, so that L3 + R3 stays free) / flick RS | MMB or Tab / mouse flick |
 | Salve (heal) | D-pad down | 4 |
 
 **Directional inputs** have only two directions, *Toward* and *Back*, so they work on keys and sticks alike. With a lock they are relative to the target; without one, relative to Kael's facing at the moment of the press. A 60° half-angle cone counts. No motion inputs.
@@ -62,7 +62,7 @@ All bindings are remappable. Triggers and chords have single-button alternatives
 
 ### 5.1 Input buffer
 
-- One slot per input family (attack, defence, movement, divine), each storing action, direction, timestamp and hold state.
+- One slot per input family: attack (light, heavy, weapon art), defence (dash, guard), movement (jump), divine (essences, Sever, Curse Release) and weapon switch, each storing action, direction, timestamp and hold state.
 - Windows: attack 10f, dash 8f, jump 8f, guard 6f, essence 10f, weapon switch 12f. Accessibility can add up to 6f.
 - On each tick the resolver takes the highest-priority *legal* entry; ties go to the newest. A consumed or expired entry is removed. Buffers keep aging in real time during hitstop, extended by the hitstop's length, so hitstop never eats an input.
 

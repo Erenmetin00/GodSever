@@ -4,7 +4,7 @@ For everyone who changes this project, human or AI.
 
 ## Current state
 
-**Phase 0, waiting for approval. There is no game code. Do not start Phase 1 before the project owner approves [PHASE_0_REPORT.md](PHASE_0_REPORT.md).** Update this section at each phase change.
+**Phase 1 (movement and camera) is built and waiting for the owner's approval.** Read [PHASE_1_REPORT.md](PHASE_1_REPORT.md). Do not start Phase 2 before that. Update this section at each phase change.
 
 ## Before you start
 
@@ -65,4 +65,17 @@ Short branches, `area: what changed`, `main` always playable. No secrets, no `.g
 
 ## Commands
 
-Not available yet; they are set up and verified in Phase 1. Godot must be in a path **without spaces**, otherwise the console executable fails with "error 193".
+Run in PowerShell 7 from the project folder. Godot must be in a path **without spaces**, otherwise the console executable fails with "error 193". Another location can be set with `GODOT_BIN`.
+
+| Purpose | Command |
+|---|---|
+| Everything: lint, unit, integration, acceptance (about 20 s) | `pwsh tools/run_tests.ps1` |
+| Only some suites | `pwsh tools/run_tests.ps1 -Suites unit,acceptance` |
+| Prove that the runner detects failures | `pwsh tools/run_tests.ps1 -SelfTest` |
+| Release build | `pwsh tools/export_release.ps1` |
+| Benchmark build | `pwsh tools/export_release.ps1 -Preset Benchmark` |
+| Benchmark | `build\bench\bench.exe -- --bench=perf --out=<absolute path>` (or `--bench=latency`) |
+
+Never call GUT directly to judge a result: it returns 0 when a test file does not parse. Never run benchmarks next to other work.
+
+Debug builds: F3 values, F5 pause, F6 one tick, F7 slow motion.

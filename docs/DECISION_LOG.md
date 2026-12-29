@@ -31,6 +31,14 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | D-23 | 2026-12-29 | Art sources on D:, outside the project | 26 GB free on C: | Everything in the project folder |
 | D-24 | 2026-12-29 | Baked global illumination | Budget; static places | Real-time GI |
 | D-25 | 2026-12-29 | Later bosses at concept depth only | The slice will change the framework | Full tables for all |
+| D-26 | 2026-12-29 | Phase 0 approved, Phase 1 started by the owner | | |
+| D-27 | 2026-12-29 | Weapon switch has its own buffer slot | Switch followed by attack must keep both presses | Four families only |
+| D-28 | 2026-12-29 | A dash can be left by a jump from frame 10 | First frame after the i-frames; provisional, to be judged by feel | Only at the end |
+| D-29 | 2026-12-29 | Gamepad lock-on waits up to 6f for L3 | Otherwise Curse Release would toggle the lock | 1-tick rule without exception |
+| D-30 | 2026-12-29 | D3D12 stays default (closes O-10) | Test room, release, 1080p: avg 0.88 ms against 0.98 ms with Vulkan, p99 1.19 against 1.34 | Vulkan as default |
+| D-31 | 2026-12-29 | Stay at 60 Hz for now | 120 Hz saves about 4 ms to the end of the frame on average (12.3 to 8.4 ms, V-Sync at 240 Hz), but halves the CPU time per tick. Final decision after combat exists | 120 Hz now |
+| D-32 | 2026-12-29 | The camera smooths the height of the feet by at most 0.3 m | Steps moved it 0.23 m in one tick | Raw height |
+| D-33 | 2026-12-29 | Release exports open a window for a moment | Headless exports contained no baked shaders | Headless export |
 
 ## 2. Assumptions
 
@@ -39,8 +47,8 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | A-01 | One person plus AI assistance, no confirmed team or budget | Answer to O-01 |
 | A-02 | 45% uptime in boss fights | Phase 6 |
 | A-03 | 0.5–1 day per animation clip | Phases 6–7 |
-| A-04 | 60 Hz feels direct enough at 240 Hz | Phase 1 |
-| A-05 | Blender 5.3 `.glb` files import cleanly | Phase 1 |
+| A-04 | 60 Hz feels direct enough at 240 Hz | Software side measured; feel open, owner |
+| A-05 | Blender 5.3 `.glb` files import cleanly | **Confirmed** for a simple rigid-skinned figure in Phase 1; real characters in Phase 7 |
 | A-06 | GDScript is fast enough for 9 actors | Phases 2 and 5 |
 | A-07 | Ichor income of about 3 per second | Phase 4 |
 | A-08 | Demand for the game exists | Demo after Phase 6 |
@@ -56,9 +64,11 @@ Entries are not deleted. A changed decision gets a new entry that names the old 
 | O-05 | Full, partial or no voice acting? | Partial: important scenes and combat | Phase 9 |
 | O-06 | Minimum specification? | Set after slice tests on other machines | Phase 7 |
 | O-07 | Second language, for example Turkish? | Yes; build the system from the start | Phase 9 |
-| O-08 | 60 or 120 Hz? | Stay at 60 unless measurement in Phase 1 shows a clear gain **and** one tick stays under 2.75 ms in Phase 2 | Phase 2 |
+| O-08 | 60 or 120 Hz? | 60 for now (D-31). Switch only if one tick with combat stays under 2.75 ms and the difference can be felt | Phase 2 |
 | O-09 | Check of title and names | Before the first public appearance | Before demo |
-| O-10 | D3D12 or Vulkan as default? | Decide with measurements | Phase 1 |
+| ~~O-10~~ | D3D12 or Vulkan as default? | Closed by D-30 | — |
+| **O-11** | Salve has a button but no buffer window or priority. Which? | Movement family, window 8f, priority below Jump | Phase 2 |
+| O-12 | A jump press shortly before landing uses the double jump if it is still available. Wanted? | Decide by playing; alternative: wait for the ground when it is less than 8f away | Phase 2 |
 
 ## 4. Template
 
