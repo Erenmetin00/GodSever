@@ -22,7 +22,8 @@ func after_each() -> void:
 
 func test_randomness_outside_the_arena_is_caught() -> void:
 	ReferenceEnemy.foreign_random = RandomNumberGenerator.new()
-	ReferenceEnemy.foreign_random.seed = 1
+	# Any seed but the 1 of the arena, which would give the very same numbers.
+	ReferenceEnemy.foreign_random.seed = 2
 	var first: PackedStringArray = await scenario.replay()
 	assert_ne(first, expected, "not the numbers of the arena")
 	assert_ne(await scenario.replay(), first, "and different ones in every fight")
