@@ -10,3 +10,7 @@ func move(intent: PlayerIntent, frames: float) -> void:
 	var direction: Vector3 = intent.move_world()
 	player.motor.face(direction, frames)
 	player.motor.run(direction * player.top_speed(), frames)
+
+
+func after_contact() -> StringName:
+	return player.locomotion_state()

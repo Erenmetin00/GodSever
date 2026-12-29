@@ -6,6 +6,7 @@ const FRAME_EPSILON := 0.001
 
 var is_air_dash: bool = false
 
+var _has_iframes: bool = true
 var _direction: Vector3
 var _elapsed: float = 0.0
 var _duration: float
@@ -41,10 +42,13 @@ func enter(intent: PlayerIntent) -> void:
 	_exit_speed = 0.0 if _direction.is_zero_approx() else config.run_speed
 	if _direction.is_zero_approx():
 		_direction = -player.global_basis.z
+	_has_iframes = player.dash_chain.add(player.defense.config)
+	player.defense.begin_dodge(is_air_dash, _has_iframes)
 
 
 ## Runs also when the dash is left early by a jump; the launch speed must not carry over.
 func exit(intent: PlayerIntent) -> void:
+	player.defense.end_dodge()
 	var keeps_moving: bool = not is_finished() or not intent.move.is_zero_approx()
 	player.motor.set_horizontal(_direction * player.config.run_speed if keeps_moving else Vector3.ZERO)
 
@@ -54,12 +58,25 @@ func is_finished() -> bool:
 
 
 func can_jump() -> bool:
-	# The coming tick plays the frame after the elapsed ones.
-	return _elapsed + 1.0 >= player.config.dash_jump_cancel_frame - FRAME_EPSILON and player.has_jump()
+	return _plays_from(player.config.dash_jump_cancel_frame) and player.has_jump()
 
 
 func can_dash() -> bool:
 	return false
+
+
+func can_guard() -> bool:
+	return false
+
+
+## Only after the i-frames, so an early press waits in the buffer and never costs protection.
+func can_attack() -> bool:
+	var config: PlayerCombatConfig = player.combat_config
+	return _plays_from(config.air_dash_attack_frame if is_air_dash else config.dash_attack_frame)
+
+
+func has_iframes() -> bool:
+	return _has_iframes
 
 
 func frame() -> int:
@@ -72,3 +89,8 @@ func move(_intent: PlayerIntent, frames: float) -> void:
 	var step: float = distance_at(_elapsed, _duration, _distance, _exit_speed) - before
 	player.motor.face(_direction, frames)
 	player.motor.glide(_direction, step, step / CombatClock.frames_to_seconds(frames))
+
+
+## Whether the coming tick, which plays the frame after the elapsed ones, has reached `first_frame`.
+func _plays_from(first_frame: float) -> bool:
+	return _elapsed + 1.0 >= first_frame - FRAME_EPSILON

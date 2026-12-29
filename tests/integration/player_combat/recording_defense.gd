@@ -1,0 +1,43 @@
+class_name RecordingDefense extends DefenseComponent
+## Stands in for the real component: writes down what the player tells it.
+
+var calls: Array[String] = []
+var frames: float = 0.0
+var armour: HitData.Reaction = HitData.Reaction.NONE
+var riposte: bool = false
+
+
+func begin_dodge(is_air: bool, has_iframes: bool) -> void:
+	calls.append("dodge air=%s iframes=%s" % [is_air, has_iframes])
+
+
+func end_dodge() -> void:
+	calls.append("end_dodge")
+
+
+func begin_guard() -> void:
+	calls.append("guard")
+
+
+func end_guard() -> void:
+	calls.append("end_guard")
+
+
+func advance(advanced: float) -> void:
+	frames += advanced
+
+
+func set_armour(value: HitData.Reaction) -> void:
+	armour = value
+
+
+func has_riposte() -> bool:
+	return riposte
+
+
+func consume_riposte() -> void:
+	riposte = false
+
+
+func reset() -> void:
+	calls.append("reset")
