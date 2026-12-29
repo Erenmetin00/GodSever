@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="KaelViewConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/animation/kael_view_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+attack_blend_frames = 6.0
+clip_blend_frames = 4.0
+locomotion_blend_frames = 10.0
+speed_change = 0.6
+still_speed = 1.0
+flinch_frames = 14.0
+jolt_strength = 0.45

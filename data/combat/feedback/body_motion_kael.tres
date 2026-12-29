@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BodyMotionConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vfx/body_motion_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+full_stagger = 24.0
+min_weight = 0.4
+lean_back_deg = 0.0
+lean_forward_deg = 0.0
+twist_deg = 0.0
+shift_m = 0.0
+sink_m = 0.0
+drive_lead_frames = 3.0
+drive_follow_frames = 2.0
+blend_frames = 1.5
+shake_per_hitstop_m = 0.008
+shake_limit_m = 0.05
+shake_after_frames = 3.0
+tilt_attack_frames = 3.0
+tilt_jolt_deg = 0.0
+tilt_jolt_frames = 10.0
+tilts_deg = Dictionary[int, float]({
+1: 0.0,
+2: 0.0,
+3: 0.0,
+4: 0.0,
+5: 0.0
+})
+launch_frames = 40.0
+death_tilt_deg = 0.0
+death_frames = 16.0
+flash_frames = 4.0
