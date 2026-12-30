@@ -23,7 +23,7 @@ Status: matches Phase 2. Current results are in the phase reports, not here.
 
 The whole run should finish in under 60 s so that it actually gets used (about 40 s in Phase 2; suites run in parallel).
 
-What exists after Phase 2:
+What exists in Phase 3:
 
 | Suite of `run_tests.ps1` | Content |
 |---|---|
@@ -31,6 +31,8 @@ What exists after Phase 2:
 | `framedata` | Linter for actions, §3 |
 | `unit`, `integration` | Written by the authors of the code |
 | `acceptance` | Written independently, from the design documents. Includes `acceptance/combat`: every defence against every attack class, every window at 60 and 120 Hz |
+| `acceptance/cancels` | Every Greatsword action, frame, follow-up and contact at 60 and 120 Hz with the real player; the runner fails if a case is missing |
+| `acceptance/juggle*` | Searches real fights for endless combos; every loop ever found stays as a test. `tools/search_juggles.ps1` looks much deeper and takes long |
 | `scenarios` | The same fight 100 times in 4 processes; all events must be equal, also without `Visual` |
 
 `-SelfTest` proves that the runner notices failures, broken files and endless loops.
@@ -45,7 +47,7 @@ GUT returns 0 when everything passes and 1 on failure. **Pending tests do not af
 
 ## 3. Data linters
 
-Existing: frame data, weapon balance and tables, fairness without the 36f of off-screen attacks and without rule 3 (K-24). The others are planned.
+Existing: frame data, weapon balance and tables, fairness without the 36f of off-screen attacks (K-24). Clip lengths are compared in `tests/integration/animation`. The others are planned.
 
 | Linter | Checks |
 |---|---|
