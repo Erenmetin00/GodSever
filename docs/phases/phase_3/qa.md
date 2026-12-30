@@ -75,7 +75,21 @@ Every line that was followed ended with a standing enemy (`closed`). The longest
 
 ## Results
 
-@@RESULTS@@
+Merged state `bbf4755` (`feature/phase-03` up to `1193700`, animated Kael and D-61 included):
+
+| Command | Result |
+|---|---|
+| `pwsh tools/run_tests.ps1 -MaxProcesses 4 -TimeoutSeconds 1200` | ALL GREEN, exit 0, 0 pending |
+| cancels | 38514 of 38514 cells |
+| known loops | 18 of 18 break |
+| juggles, quick search | 8 of 8 |
+| determinism | duel 100 identical runs (20 events), mixed 100 (26 events), 4 processes |
+| lint | 412 scripts, 0 errors, 0 warnings |
+| `pwsh tools/run_tests.ps1 -SelfTest` (before the last merge, runner unchanged except the shard list) | 21 of 21 |
+
+The run took 537 s, because the computer was at about a fifth of its normal speed (a plain Python loop took 2.5 s) and only 4 processes were allowed. **So it is not known whether the suite now stays near one minute** on a free computer. The last better figure is 73 s, before the animation was merged. Measure again with nothing else running.
+
+No test is pending. Tests report themselves as pending only if a file of Phase 3 is missing.
 
 ## Review of D-61
 
