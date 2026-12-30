@@ -13,7 +13,7 @@ Branch `phase-03/qa`. Everything here judges the game from the documents, with t
 | Sever, shield and guard value, tokens, Defiance, soft targeting, saving, encounters | `tests/acceptance/phase_3/` |
 | Duel and mixed fight, 100 replays each in 4 processes | `tests/scenarios/` |
 | Proofs that these tests can fail | `tests/acceptance/{proofs,combat_proofs,juggle_proofs,scenario_proofs}/` |
-| Crowd benchmark `--fight=crowd|levies|encounter` (**prepared, not run**) | `tests/performance/crowd_fight.gd`, `crowd_census.gd` |
+| Crowd benchmark `--fight=crowd|levies|encounter` (run later by the lead, results in `PHASE_3_REPORT.md` 5) | `tests/performance/crowd_fight.gd`, `crowd_census.gd` |
 | Playtest kit in Turkish (**not played**) | `docs/phases/phase_3/playtest_kit.md` |
 
 ## How to run

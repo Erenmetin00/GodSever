@@ -1,8 +1,8 @@
 # GODSEVER — Phase 3 Raporu: İleri Savaş Sistemi ve Animasyon
 
-Tarih: 2026-12-30 · Dal: `feature/phase-03` · Durum: **TASLAK. Tamamlanmadı, onaya hazır değil.**
+Tarih: 2026-12-30 · Dal: `feature/phase-03` · Durum: **teknik kısmı tamam, senin oynamanı ve onayını bekliyor.** 5 kişilik oyun testi yapılmadı.
 
-`BEKLİYOR` yazan satırlar henüz ölçülmedi veya çalıştırılmadı.
+Oynamak için: `build\windows\godsever.exe`
 
 ## 1. Özet
 
@@ -14,16 +14,22 @@ Greatsword'ün 16 saldırısı, şarj, plunge, Weapon Art ve Sever oynanabilir. 
 
 | Kriter | Sonuç | Kanıt |
 |---|---|---|
-| Tüm cancel birleşimleri test edildi | BEKLİYOR | Birleşik kodda tam tur yapılacak |
-| Simülatör sonsuz kombo bulmuyor | BEKLİYOR | İlk aramada 9 sonsuz döngü bulundu ve kapatıldı (§4). Düzeltilmiş kodda arama sürüyor |
+| Tüm cancel birleşimleri test edildi | **Karşılandı** | 38514 durumun hepsi, 60 ve 120 Hz |
+| Simülatör sonsuz kombo bulmuyor | **Karşılandı, kanıt değil** | Düzeltilmiş kodda 638.256 hamle denendi, sonsuz kombo çıkmadı. Düşmanın yerde veya havada kaldığı en uzun süre 431 kare (yaklaşık 7 sn) |
 | 5 kişiden 4'ü 15 dakikada en az 3 kombo buluyor | **Yapılmadı** | Senin yapman gerekiyor: [oyun testi kiti](docs/phases/phase_3/playtest_kit.md) |
 | Frame verisi ve klipler bütün saldırılarda tutuyor | **Karşılandı** | 16 saldırıda süre eşit; vuruş yoluyla fark 0,00 cm, en çok 0,13 derece |
 
+Aramanın sınırı: ilk 3-4 hamlenin tüm birleşimleri denendi, daha derinde yalnız bir örneklem izlendi. 120 Hz, guard, parry, Sever, feint ve düşman grupları aranmadı (K-36, [ayrıntı](docs/phases/phase_3/qa.md)).
+
 ## 3. Testler
 
-Birleşik kodda son tam tur: BEKLİYOR.
+`pwsh tools/run_tests.ps1` birleşik kodda iki kez çalıştırıldı, ikisi de **tamamen yeşil**, bekleyen test yok. Boş bilgisayarda 75 saniye sürüyor.
 
-Parça parça geçenler: birim 323/323, animasyon 32/32, düşmanlar 72/72, dalgalar 10/10, Phase 3 kabul 37/37, juggle kuralı 8/8.
+- Linter: 412 script, 0 hata, 0 uyarı; frame verisi: 26 aksiyon, 0 hata.
+- Birim testleri 323/323; bütün entegrasyon ve kabul testleri geçti.
+- Aynı girdiyle aynı sonuç: düello ve karışık dövüş, 4 ayrı işlemde 100'er tekrar, hepsi özdeş.
+- Test aracının hataları yakaladığı kontrol edildi: 21/21 (son küçük eklemeden önce).
+- Release derlemesi 12 saniye açık tutuldu ve kapatıldı: hata yok. Oyun testi kaydı release sürümünde dosya yazıyor; gerçek bir komboyu kaydettiği orada denenmedi.
 
 ## 4. Birleştirirken bulunan ve düzeltilen kusurlar
 
@@ -35,7 +41,24 @@ Parça parça geçenler: birim 323/323, animasyon 32/32, düşmanlar 72/72, dalg
 
 ## 5. Performans
 
-BEKLİYOR. Ölçüm, bilgisayarda bellek ve ekran kartı kullanan başka bir program açıkken geçerli olmaz.
+Release, 1920×1080, V-Sync kapalı, RX 6700 XT, Ryzen 5 5500, commit 03f289a. Ölçüm sırasında Roblox açık ama boştaydı.
+
+**Asıl ölçüm** (8 düşman, üç tür karışık, efektler açık, 60 Hz, 10 sn ısınma + 60 sn): kare p99 2,44 ms, en kötü 6,74 ms (sınır 16,7). En yavaş fizik adımı 2,27 ms (sınır 5,5). Dövüş sırasında shader derlemesi 0.
+
+Karşılaştırma için 4 + 20 saniyelik, ayar başına tek ölçümler:
+
+| | Fizik adımı, en yavaş | Düşman yaratma, en kötü | Kare p99 / en kötü |
+|---|---|---|---|
+| Karışık 8 düşman, 60 Hz | 1,98 ms | 0,43 ms | 2,49 / 5,09 ms |
+| Karışık 8 düşman, 120 Hz | 2,16 ms | 0,41 ms | 2,73 / 10,29 ms |
+| Dalga (havuzdan gelen düşman), 60 Hz | 2,01 ms | 0,17 ms | 2,00 / 5,68 ms |
+| Dalga, 120 Hz | 1,98 ms | 0,15 ms | 2,02 / 6,99 ms |
+| 8 Levy (Phase 2 ile aynı dövüş), 60 Hz | 3,38 ms (önce 5,01) | 0,56 ms (önce 3,70) | 2,27 / 9,72 ms (önce 1,81 / 5,90) |
+| 8 Levy, 120 Hz | 2,72 ms (önce 2,93; sınır 2,75) | 0,42 ms (önce 2,09) | 2,43 / 8,76 ms (önce 1,87 / 3,94) |
+
+Dövüş ortasında düşman yaratma sorunu çözüldü (K-26). Kareler Phase 2'ye göre biraz pahalılaştı. Büyük olasılıkla sebep animasyonlu Kael ve yeni göstergeler, ama tek tek ölçülmedi. 120 Hz artık sınırın içinde, ama 8 Levy'de ancak ucu ucuna; 60 Hz kararı değişmiyor.
+
+Yazılım gecikmesi (200 olay): 60 Hz'de ortalama 9,5, en kötü 18,8 ms. 120 Hz'de 5,2 ve 10,0 ms. Ekrana kadar olan gerçek gecikme hâlâ ölçülmedi (K-01).
 
 ## 6. Dış paketler
 

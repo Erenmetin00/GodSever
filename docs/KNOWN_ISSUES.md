@@ -31,14 +31,14 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 | K-16 | UNVERIFIED | Rumble on a real gamepad (see K-02) | Someone plays with a gamepad | next build |
 | K-17 | UNVERIFIED | Telegraphs for colour-blind players: simulated for three kinds, lowest edge contrast 3.4:1, but no colour-blind person has seen them. Perfect dodge got a new, open bow; only still pictures were looked at | A colour-blind person looks; owner judges the dodge | next build |
 | K-18 | CLOSED 2026-12-29 | Greatsword string DPS measured 125.00, the Weapon Bible said 122 | The formula counted one frame too many per light. Formula, tables, linter and measurement now agree (D-47) | — |
-| K-19 | OPEN | Endless juggles are possible, no juggle weight yet | Implementation | Phase 3 |
+| K-19 | CLOSED 2026-12-30 | Endless juggles were possible | Juggle weight built. The search then found nine endless loops; after D-61 all break at 60 and 120 Hz, and the deep search (638256 moves) finds none. Its limits are K-36 | — |
 | K-20 | CLOSED 2026-12-30 | Without lock or stick, attacks did not aim | Soft targeting built; tests with the real player. Feel is part of K-30 | — |
 | K-21 | CLOSED 2026-12-30 | After a kill the lock jumped to the next target and turned the camera strongly | Limits 60° and 12 m, turn of 28f, can be switched off (I-31). Feel is part of K-30 | — |
 | K-22 | CLOSED 2026-12-30 | Design gaps of the repeated parry, hitstop of guarded hits, L4 and DL | Decided in D-50, provisional until played | — |
 | K-23 | CLOSED 2026-12-30 | Reward per negated hit or per attack was undefined | Per attack (D-51) | — |
 | K-24 | OPEN | Fairness rule 3 is checked now. The 36f for off-screen attacks are not: no attack can start off-screen yet, and no field says so | A field in `EnemyAttackData` with the first ranged enemy | Phase 5 |
 | K-25 | CLOSED 2026-12-30 | The weapon path bake script overwrote hand-tuned `.tres` files | It only compares unless slots are named | — |
-| K-26 | OPEN | Creating an enemy during a fight takes 2 to 3.7 ms of its tick. Slowest tick 5.01 ms at 60 Hz (limit 5.5), 2.93 ms at 120 Hz (limit 2.75). The 12 ms once shown by the debug overlay were never explained | Pool or prepare enemies before the fight | Phase 3 |
+| K-26 | CLOSED 2026-12-30 | Creating an enemy during a fight took 2 to 3.7 ms of its tick | Encounters take enemies from a pool: at most 0.17 ms. Creating one now costs at most 0.83 ms. Slowest tick 3.38 ms at 60 Hz (limit 5.5), 2.72 ms at 120 Hz (limit 2.75), release build. The unexplained 12 ms are K-38 | — |
 | K-27 | CLOSED 2026-12-29 | Technical Architecture, QA strategy and README did not follow the code | Updated and compared with the code | — |
 | K-28 | CLOSED 2026-12-29 | The crowd benchmark crashed in 7 of 15 runs: the room kept calling its freed Levy. The game itself never frees it | Fixed, regression test, then 20 of 20 release runs without a crash | — |
 | K-29 | OPEN | Counted exactly, the Gauntlets have slightly more string stagger (25.3/s) than the Greatsword (25.0/s), against the rule that the Greatsword stays highest | Design decision, for example GA-L5 stagger 17 to 16 | before the Gauntlets are built |
@@ -53,3 +53,7 @@ States: **OPEN** known problem or gap · **UNVERIFIED** built, but never tested 
 | K-33 | OPEN | Kael has no clips for launch (uses knockdown), guarded hit, wall impact, turning on the spot, stopping, strafing and walking backwards. Model and clips are G1 blocking | Clips | Phase 7 |
 | K-34 | OPEN | Weapons whose heavy has less than 20f startup cannot charge under the present rule | Design decision | Phase 4 |
 | K-35 | OPEN | The display of Defiance is English only and was looked at only at 1920x1080; on bright backgrounds only the outline carries the text | Second language, other sizes | Phase 5 |
+| K-36 | UNVERIFIED | The juggle search is not a proof. Beyond 3 to 4 moves it follows 400 moments per layer. Not searched: 120 Hz, guard, parry, Sever, feints, free steering, groups, other distances and rhythms ([report](phases/phase_3/qa.md)) | Repeat `tools/search_juggles.ps1` after changes to moves or enemies; watch for loops in playtests | Phase 4 |
+| K-37 | CLOSED 2026-12-30 | Duration of the whole test suite after Phase 3 was unknown | 75 s on a free computer, all green | — |
+| K-38 | UNVERIFIED | The debug overlay once showed a tick of 12 ms (Phase 2, from K-26). It was never explained; no benchmark of the release build has shown it since | Seen again, or a long session without it | Phase 6 |
+| K-39 | OPEN | One of 7 crowd benchmark runs ended with "2 ObjectDB instances leaked, 1 resource still in use". It happens only when the program closes; cause not searched | Run with `--verbose` and fix | Phase 4 |

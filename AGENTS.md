@@ -4,7 +4,7 @@ For everyone who changes this project, human or AI.
 
 ## Current state
 
-**Phase 3 (advanced combat and animation) is in progress.** Scope, ownership, contracts and interpretations: [docs/phases/PHASE_3_PLAN.md](docs/phases/PHASE_3_PLAN.md). Phase 2 was approved on 2026-12-29 ([report](PHASE_2_REPORT.md)). Update this section at each phase change.
+**Phase 3 (advanced combat and animation) is built and waits for the owner's approval** ([report](PHASE_3_REPORT.md)). Start nothing of Phase 4 before that. Scope, ownership, contracts and interpretations: [docs/phases/PHASE_3_PLAN.md](docs/phases/PHASE_3_PLAN.md). Phase 2 was approved on 2026-12-29 ([report](PHASE_2_REPORT.md)). Update this section at each phase change.
 
 ## Before you start
 
@@ -70,7 +70,7 @@ Run in PowerShell 7 from the project folder. Godot must be in a path **without s
 
 | Purpose | Command |
 |---|---|
-| Everything: lint, frame data, unit, integration, acceptance, scenarios (about 40 s) | `pwsh tools/run_tests.ps1` |
+| Everything: lint, frame data, unit, integration, acceptance, scenarios (about 75 s; add `-MaxProcesses 4 -TimeoutSeconds 1200` next to other work) | `pwsh tools/run_tests.ps1` |
 | Only some suites | `pwsh tools/run_tests.ps1 -Suites unit,acceptance` |
 | Prove that the runner detects failures | `pwsh tools/run_tests.ps1 -SelfTest` |
 | Release build | `pwsh tools/export_release.ps1` |

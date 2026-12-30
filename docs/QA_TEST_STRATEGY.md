@@ -21,7 +21,7 @@ Status: matches Phase 2. Current results are in the phase reports, not here.
 | Exploratory | Feel, camera, edge cases | checklist | every build |
 | Playtests | Fun, fairness, comprehension | protocol §6 | Phases 3, 6, 8, 11, 15 |
 
-The whole run should finish in under 60 s so that it actually gets used (about 40 s in Phase 2; suites run in parallel).
+The whole run should finish in about a minute so that it actually gets used (about 40 s in Phase 2, 75 s after Phase 3; suites run in parallel).
 
 What exists in Phase 3:
 

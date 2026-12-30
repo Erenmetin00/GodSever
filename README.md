@@ -2,7 +2,7 @@
 
 A third-person stylish action game about stealing the powers of gods and using them against heaven. Single-player, Windows, Godot 4.7.2.
 
-> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) in progress.** Playable: a grey test room with the whole greatsword, guard, parry, dodge and Sever against dummies, three kinds of enemies and three encounters. An animated blocking figure stands in for Kael. Characters, effects and sounds are placeholders.
+> **Status: Phase 2 (core combat) approved, Phase 3 (advanced combat) built, waiting for approval.** Playable: a grey test room with the whole greatsword, guard, parry, dodge and Sever against dummies, three kinds of enemies and three encounters. An animated blocking figure stands in for Kael. Characters, effects and sounds are placeholders.
 
 ## Start here
 
